@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f253d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Swiss Alps Freeride v4.2 — Asset Edition</title>
+  <link rel="stylesheet" href="./css/style.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas" aria-label="Swiss Alps 3D Snowboarding Viewport"></canvas>
+
+    <!-- Loading Splash -->
+    <div id="loading-overlay" class="overlay overlay-loading">
+      <div class="glass-card loading-card">
+        <div class="eyebrow">ASSET EDITION · v4.2</div>
+        <h1 class="brand-title">SWISS ALPS<br /><span>FREERIDE</span></h1>
+        <div class="progress-track">
+          <div id="load-bar" class="progress-fill"></div>
+        </div>
+        <p id="load-status" class="muted-text">Initializing 3D alpine engine…</p>
+      </div>
+    </div>
+
+    <!-- Start Overlay -->
+    <div id="start-overlay" class="overlay hidden">
+      <div class="glass-card start-card">
+        <div class="badge-row">
+          <span class="pill pill-accent">SWISS ALPS · v4.2</span>
+          <span id="start-asset-pill" class="pill pill-subtle">Assets: Checking…</span>
+        </div>
+        <h1 class="brand-title">SWISS ALPS<br /><span>FREERIDE</span></h1>
+        <p class="subtitle">
+          High-detail golden-hour Matterhorn descent featuring PBR snow &amp; granite maps,
+          snow-laden spruce forests, alpine chalets, timber kickers, granite boulders,
+          and ripstop hazard barriers.
+        </p>
+
+        <div class="btn-stack">
+          <button id="btn-play" class="btn btn-primary" type="button">TAP TO RIDE</button>
+          <button id="btn-scout-start" class="btn btn-secondary" type="button">INSPECT ASSETS &amp; 3D SCENE</button>
+        </div>
+
+        <div class="best-row">
+          <span>BEST SCORE: <strong id="start-best">0</strong></span>
+          <button id="btn-open-terms-start" class="link-btn" type="button">Terms &amp; Disclaimer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Top Minimal HUD -->
+    <header id="hud-top" class="hud-top hidden">
+      <div class="hud-stats">
+        <div class="stat-chip">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-chip">
+          <span class="stat-label">SPEED</span>
+          <span id="hud-speed" class="stat-value">0 <small>km/h</small></span>
+        </div>
+        <div class="stat-chip stat-chip-compact">
+          <span class="stat-label">DIST</span>
+          <span id="hud-dist" class="stat-value">0<small>m</small></span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <span id="hud-fps" class="fps-chip">-- FPS</span>
+        <button id="btn-menu" class="icon-btn" type="button" aria-label="Open menu">☰</button>
+      </div>
+    </header>
+
+    <!-- Progress Strip -->
+    <div id="course-progress" class="course-progress hidden">
+      <div id="course-progress-fill" class="course-progress-fill"></div>
+    </div>
+
+    <!-- Trick Callout Toast -->
+    <div id="trick-toast" class="trick-toast hidden" aria-live="polite">
+      <div id="trick-name" class="trick-name"></div>
+      <div id="trick-pts" class="trick-pts"></div>
+    </div>
+
+    <!-- Scout Mode Inspector Bar -->
+    <div id="scout-bar" class="scout-bar hidden">
+      <div class="scout-header">
+        <span class="pill pill-accent">SCOUT ORBIT</span>
+        <span class="scout-hint">Drag to orbit · Pinch / scroll to zoom</span>
+      </div>
+      <div class="scout-presets">
+        <button class="chip-btn active" data-cam="rider" type="button">RIDER</button>
+        <button class="chip-btn" data-cam="ramp" type="button">RAMP</button>
+        <button class="chip-btn" data-cam="barrier" type="button">BARRIER</button>
+        <button class="chip-btn" data-cam="boulder" type="button">BOULDER</button>
+        <button class="chip-btn" data-cam="chalet" type="button">CHALET</button>
+        <button class="chip-btn" data-cam="vista" type="button">VISTA</button>
+      </div>
+      <div class="scout-footer">
+        <button id="btn-scout-exit" class="btn btn-primary btn-sm" type="button">BACK TO RIDE</button>
+      </div>
+    </div>
+
+    <!-- Mobile Multi-Touch Ride Controls -->
+    <div id="touch-controls" class="touch-controls hidden">
+      <div id="joystick-zone" class="joystick-zone" aria-label="Carve steering pad">
+        <div class="joystick-base">
+          <div id="joystick-knob" class="joystick-knob"></div>
+        </div>
+        <span class="pad-label">CARVE</span>
+      </div>
+
+      <div class="trick-pad">
+        <div class="trick-row">
+          <button id="btn-grab" class="action-btn btn-grab" type="button">
+            <span>GRAB</span>
+            <small>Tuck / Hold</small>
+          </button>
+          <button id="btn-flip" class="action-btn btn-flip" type="button">
+            <span>FLIP</span>
+            <small>Spin / Trick</small>
+          </button>
+        </div>
+        <button id="btn-jump" class="action-btn btn-jump" type="button">
+          <span>JUMP</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Inline Menu Drawer (No Overlapping Popups) -->
+    <div id="menu-overlay" class="overlay hidden">
+      <div class="glass-card menu-card">
+        <div class="menu-head">
+          <h2>GAME MENU <span class="ver-tag">v4.2</span></h2>
+          <button id="btn-menu-close" class="icon-btn" type="button" aria-label="Close menu">✕</button>
+        </div>
+
+        <div class="menu-grid">
+          <label class="field-row">
+            <span>Graphics Quality</span>
+            <select id="sel-quality" class="inline-select">
+              <option value="ultra">Ultra (2x DPR · Max Shadows)</option>
+              <option value="balanced">Balanced (1.5x DPR · Fast)</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span>Camera Mode</span>
+            <select id="sel-camera" class="inline-select">
+              <option value="chase">Ride Chase Cam</option>
+              <option value="scout">Scout Orbit Inspector</option>
+            </select>
+          </label>
+
+          <label class="field-row">
+            <span>Audio Effects</span>
+            <select id="sel-audio" class="inline-select">
+              <option value="on">On</option>
+              <option value="off">Muted</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Inline collapsible Asset Status -->
+        <details class="inline-details" id="asset-details">
+          <summary>HD Asset Loader Status (<span id="menu-asset-count">0/10</span>)</summary>
+          <div id="asset-status-list" class="asset-list"></div>
+          <p class="tiny-note">
+            Missing files automatically use crisp procedural fallbacks. Upload your generated
+            images to <code>assets/sky/</code>, <code>assets/textures/</code>, and
+            <code>assets/props/</code> in GitHub to enable full photoreal detail.
+          </p>
+        </details>
+
+        <!-- Inline collapsible Controls -->
+        <details class="inline-details">
+          <summary>Controls Guide (Android &amp; Keyboard)</summary>
+          <ul class="compact-list">
+            <li><strong>Carve / Lean:</strong> Left thumbstick or <code>A/D</code> / <code>←/→</code></li>
+            <li><strong>Jump:</strong> <code>JUMP</code> button or <code>Space</code></li>
+            <li><strong>Grab / Tuck:</strong> Hold <code>GRAB</code> (<code>Shift</code>) — Tuck boost on snow, directional grab mid-air</li>
+            <li><strong>Flip / Rodeo:</strong> <code>FLIP</code> (<code>E</code>) — Combine with <code>GRAB</code> for Rodeo Grab</li>
+            <li><strong>Scout Orbit:</strong> <code>C</code> key or Camera dropdown · <strong>Reset:</strong> <code>R</code></li>
+          </ul>
+        </details>
+
+        <div class="btn-stack">
+          <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+          <button id="btn-restart" class="btn btn-secondary" type="button">RESTART RUN</button>
+          <button id="btn-menu-terms" class="link-btn" type="button">Terms &amp; Conditions Disclaimer</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Finish / Crash Overlay -->
+    <div id="result-overlay" class="overlay hidden">
+      <div class="glass-card result-card">
+        <div id="result-badge" class="pill pill-accent">RUN COMPLETE</div>
+        <h2 id="result-title" class="result-title">SWISS ALPS FINISHED</h2>
+        <div class="result-stats">
+          <div><span class="stat-label">SCORE</span><strong id="res-score">0</strong></div>
+          <div><span class="stat-label">BEST</span><strong id="res-best">0</strong></div>
+          <div><span class="stat-label">MAX SPD</span><strong id="res-speed">0 km/h</strong></div>
+          <div><span class="stat-label">TIME</span><strong id="res-time">0.0s</strong></div>
+        </div>
+        <div class="btn-stack">
+          <button id="btn-retry" class="btn btn-primary" type="button">RIDE AGAIN</button>
+          <button id="btn-res-scout" class="btn btn-secondary" type="button">SCOUT SCENE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terms & Disclaimer Overlay -->
+    <div id="terms-overlay" class="overlay hidden">
+      <div class="glass-card terms-card">
+        <div class="menu-head">
+          <h2>TERMS &amp; DISCLAIMER</h2>
+          <button id="btn-terms-close" class="icon-btn" type="button" aria-label="Close terms">✕</button>
+        </div>
+        <div class="terms-body">
+          <p><strong>Draft Launch Notice — Review Before Publishing:</strong> Replace this placeholder with your finalized legal Terms &amp; Conditions and Privacy Policy prior to commercial launch.</p>
+          <p><strong>Entertainment Only:</strong> This game is a fictional arcade snowboarding simulation. It does not represent real-world avalanche, backcountry, or alpine safety guidance.</p>
+          <p><strong>No Third-Party Trademarks:</strong> All graphics, mountain emblems, and equipment designs are original fictional assets with no affiliation to real brands or ski resorts.</p>
+          <p><strong>As-Is Software:</strong> Provided without warranties of any kind. Use of touch controls on mobile devices is at the player's own discretion.</p>
+        </div>
+        <button id="btn-terms-ok" class="btn btn-primary" type="button">UNDERSTOOD</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
