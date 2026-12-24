@@ -5,8 +5,693 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0f253d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <title>Swiss Alps Freeride v4.2 — Asset Edition</title>
-  <link rel="stylesheet" href="./css/style.css" />
+  <title>Swiss Alps Freeride v4.2 — Single-File Root Edition</title>
+  <style>
+:root {
+  --bg-deep: #0b1b2d;
+  --glass: rgba(11, 25, 42, 0.72);
+  --glass-border: rgba(255, 255, 255, 0.18);
+  --accent: #f97316;
+  --accent-bright: #fb923c;
+  --cyan: #38bdf8;
+  --text: #f8fafc;
+  --muted: #cbd5e1;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.hidden {
+  display: none !important;
+  pointer-events: none !important;
+}
+
+/* Overlays */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) calc(16px + var(--safe-b)) calc(16px + var(--safe-l));
+  background: linear-gradient(180deg, rgba(8, 22, 38, 0.34) 0%, rgba(7, 17, 30, 0.66) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+
+.overlay-loading {
+  z-index: 60;
+  background: radial-gradient(circle at 35% 30%, #1d4e7a 0%, #0b1b2d 70%);
+}
+
+.glass-card {
+  width: min(100%, 420px);
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 24px;
+  padding: 24px 22px;
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.pill-accent {
+  background: rgba(249, 115, 22, 0.22);
+  color: #fdba74;
+  border: 1px solid rgba(249, 115, 22, 0.5);
+}
+
+.pill-subtle {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.brand-title {
+  margin: 0 0 10px;
+  font-size: clamp(32px, 8.5vw, 44px);
+  font-weight: 900;
+  line-height: 0.96;
+  letter-spacing: -0.025em;
+}
+
+.brand-title span {
+  color: var(--accent-bright);
+}
+
+.subtitle {
+  margin: 0 0 20px;
+  font-size: 14px;
+  line-height: 1.48;
+  color: var(--muted);
+}
+
+.muted-text {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  margin-top: 18px;
+}
+
+.progress-fill {
+  width: 12%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--cyan), var(--accent));
+  transition: width 0.2s ease;
+}
+
+.btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.btn {
+  appearance: none;
+  border: none;
+  border-radius: 16px;
+  padding: 15px 18px;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease, background 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent-bright), #ea580c);
+  color: #fff;
+  box-shadow: 0 10px 24px rgba(234, 88, 12, 0.4);
+}
+
+.btn-secondary {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--text);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.btn-sm {
+  padding: 10px 18px;
+  font-size: 13px;
+  border-radius: 12px;
+}
+
+.best-row {
+  margin-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  padding: 6px 2px;
+  color: #93c5fd;
+  font-size: 12px;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* HUD Top */
+.hud-top {
+  position: fixed;
+  top: calc(10px + var(--safe-t));
+  left: calc(12px + var(--safe-l));
+  right: calc(12px + var(--safe-r));
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+
+.hud-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stat-chip {
+  background: rgba(11, 25, 42, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  padding: 6px 12px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  min-width: 72px;
+}
+
+.stat-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #94a3b8;
+}
+
+.stat-value {
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.1;
+}
+
+.stat-value small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.hud-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.fps-chip {
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(11, 25, 42, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 800;
+  color: #7dd3fc;
+}
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(11, 25, 42, 0.72);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.course-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 25;
+  background: rgba(255, 255, 255, 0.15);
+}
+
+.course-progress-fill {
+  width: 0%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--cyan), var(--accent-bright));
+}
+
+/* Trick Toast */
+.trick-toast {
+  position: fixed;
+  top: calc(78px + var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  text-align: center;
+  pointer-events: none;
+  animation: popIn 0.18s ease-out;
+}
+
+.trick-name {
+  font-size: clamp(20px, 5vw, 28px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.65);
+}
+
+.trick-pts {
+  font-size: 15px;
+  font-weight: 800;
+  color: #fde047;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+}
+
+@keyframes popIn {
+  from { transform: translateX(-50%) scale(0.84); opacity: 0; }
+  to { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+/* Mobile Touch Controls */
+.touch-controls {
+  position: fixed;
+  left: calc(14px + var(--safe-l));
+  right: calc(14px + var(--safe-r));
+  bottom: calc(16px + var(--safe-b));
+  z-index: 24;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.joystick-zone {
+  pointer-events: auto;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.joystick-base {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(15, 23, 42, 0.42);
+  border: 2px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff, #cbd5e1);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+  transform: translate(0px, 0px);
+  pointer-events: none;
+}
+
+.pad-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: rgba(255, 255, 255, 0.8);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+}
+
+.trick-pad {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.trick-row {
+  display: flex;
+  gap: 10px;
+}
+
+.action-btn {
+  touch-action: none;
+  border: 1.5px solid rgba(255, 255, 255, 0.34);
+  border-radius: 20px;
+  color: #fff;
+  font-weight: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+  transition: transform 0.08s ease, background 0.1s ease;
+}
+
+.action-btn small {
+  font-size: 9px;
+  font-weight: 700;
+  opacity: 0.86;
+  margin-top: 2px;
+}
+
+.action-btn.active {
+  transform: scale(0.93);
+  filter: brightness(1.18);
+}
+
+.btn-grab {
+  width: 78px;
+  height: 62px;
+  background: rgba(14, 165, 233, 0.48);
+  font-size: 13px;
+}
+
+.btn-flip {
+  width: 78px;
+  height: 62px;
+  background: rgba(168, 85, 247, 0.5);
+  font-size: 13px;
+}
+
+.btn-jump {
+  width: 166px;
+  height: 58px;
+  background: rgba(249, 115, 22, 0.65);
+  font-size: 16px;
+  letter-spacing: 0.08em;
+}
+
+/* Scout Mode Bar */
+.scout-bar {
+  position: fixed;
+  left: calc(12px + var(--safe-l));
+  right: calc(12px + var(--safe-r));
+  bottom: calc(14px + var(--safe-b));
+  z-index: 25;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  padding: 12px 14px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 560px;
+  margin: 0 auto;
+}
+
+.scout-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.scout-hint {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.scout-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.chip-btn {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+  border-radius: 10px;
+  padding: 8px 11px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+
+.chip-btn.active {
+  background: var(--accent);
+  border-color: var(--accent-bright);
+  color: #fff;
+}
+
+.scout-footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Menu / Inline Controls */
+.menu-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.menu-head h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 900;
+}
+
+.ver-tag {
+  font-size: 12px;
+  color: var(--accent-bright);
+  margin-left: 6px;
+}
+
+.menu-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.field-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.inline-select {
+  width: 100%;
+  padding: 11px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(15, 23, 42, 0.9);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.inline-details {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.inline-details summary {
+  cursor: pointer;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.asset-list {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 155px;
+  overflow-y: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+}
+
+.asset-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.asset-ok { color: #86efac; font-weight: 700; }
+.asset-fb { color: #fde68a; font-weight: 700; }
+
+.tiny-note {
+  margin: 8px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.tiny-note code {
+  color: #7dd3fc;
+}
+
+.compact-list {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  line-height: 1.5;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Result Card */
+.result-title {
+  margin: 12px 0 16px;
+  font-size: 26px;
+  font-weight: 900;
+}
+
+.result-stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.result-stats > div {
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.result-stats strong {
+  font-size: 22px;
+  font-weight: 900;
+}
+
+.terms-body {
+  max-height: 46dvh;
+  overflow-y: auto;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+@media (max-width: 480px) {
+  .stat-chip-compact { display: none; }
+  .joystick-base { width: 102px; height: 102px; }
+  .btn-grab, .btn-flip { width: 72px; height: 58px; }
+  .btn-jump { width: 154px; height: 54px; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .glass-card { padding: 16px 18px; }
+  .brand-title { font-size: 28px; }
+  .joystick-base { width: 92px; height: 92px; }
+  .btn-grab, .btn-flip { width: 70px; height: 50px; }
+  .btn-jump { width: 150px; height: 48px; }
+}
+  </style>
   <script type="importmap">
   {
     "imports": {
@@ -176,9 +861,9 @@
           <summary>HD Asset Loader Status (<span id="menu-asset-count">0/10</span>)</summary>
           <div id="asset-status-list" class="asset-list"></div>
           <p class="tiny-note">
-            Missing files automatically use crisp procedural fallbacks. Upload your generated
-            images to <code>assets/sky/</code>, <code>assets/textures/</code>, and
-            <code>assets/props/</code> in GitHub to enable full photoreal detail.
+            Missing files automatically use crisp procedural fallbacks. Upload the 10 image
+            files directly into your repo root (same folder as <code>index.html</code>) to enable
+            full photoreal detail.
           </p>
         </details>
 
@@ -238,6 +923,3122 @@
     </div>
   </div>
 
-  <script type="module" src="./src/main.js"></script>
+  <script type="module">
+import * as THREE from 'three';
+
+// ==========================================================================
+// MODULE: config.js
+// ==========================================================================
+const VERSION = 'v4.2.0';
+
+const COURSE = {
+  length: 1120,
+  halfWidth: 26,
+  shoulderWidth: 52,
+  cliffWidth: 110,
+  sStep: 2.0,
+  dStep: 2.0,
+};
+
+/**
+ * External high-detail asset paths.
+ * Upload your generated images directly into the same root folder as index.html.
+ * Missing files fall back cleanly to procedural Canvas textures.
+ */
+const ASSET_MANIFEST = [
+  { key: 'sky',     label: 'Swiss Alps 360° Sky',      path: './swiss_alps_sky.jpg',        type: 'sky' },
+  { key: 'snow',    label: 'Wind-Packed Snow PBR',     path: './snow_albedo.jpg',      type: 'pbr', seamless: 'mirror', normalStrength: 1.9, repeat: [14, 14] },
+  { key: 'rock',    label: 'Alpine Granite Cliff PBR', path: './rock_albedo.jpg',      type: 'pbr', seamless: 'mirror', normalStrength: 2.8, repeat: [10, 6] },
+  { key: 'wood',    label: 'Weathered Larch Timber',   path: './wood_albedo.jpg',      type: 'pbr', seamless: 'repeat', normalStrength: 2.2, repeat: [2, 1] },
+  { key: 'pine1',   label: 'Norway Spruce Cutout',     path: './pine_tree_1.png',         type: 'cutout' },
+  { key: 'pine2',   label: 'Alpine Fir Cutout',        path: './pine_tree_2.png',         type: 'cutout' },
+  { key: 'board',   label: 'Snowboard Top Graphic',    path: './board_graphic.jpg',    type: 'card' },
+  { key: 'barrier', label: 'Hazard Barrier Banner',    path: './barrier_banner.jpg',   type: 'pbr', seamless: 'clamp', normalStrength: 1.4, repeat: [1, 1] },
+  { key: 'jacket',  label: 'Puffer Jacket Fabric PBR', path: './jacket_fabric.jpg',    type: 'pbr', seamless: 'mirror', normalStrength: 2.6, repeat: [2, 2] },
+  { key: 'chalet',  label: 'Swiss Chalet Facade',      path: './chalet_facade.jpg',    type: 'chalet' },
+];
+
+const PHYSICS = {
+  gravity: 27.5,
+  baseMaxSpeed: 40.0,
+  tuckBonus: 1.24,
+  jumpVelocity: 11.4,
+  rampBoostVel: 15.8,
+  coyoteTime: 0.16,
+  jumpBuffer: 0.20,
+  minGrabLatch: 0.52,
+  steerForce: 30.0,
+  lateralDrag: 4.8,
+};
+
+const PALETTE = {
+  fog: 0xbfd4ea,
+  sun: 0xffdfb0,
+  ambientSky: 0x99c4f2,
+  ambientGround: 0x4b5c74,
+  snowTint: 0xffffff,
+  rockTint: 0xe6edf5,
+  pants: 0x1e2530,
+  helmet: 0x181f29,
+  boots: 0x262930,
+  goggleFrame: 0x101319,
+  steel: 0xcbd5e1,
+};
+
+// Smooth C2 curvilinear Swiss Alps track heading angle (radians) at arc-length s
+function trackHeading(s) {
+  const t = Math.max(0, Math.min(COURSE.length, s));
+  return (
+    0.26 * Math.sin(t * 0.0062) +
+    0.16 * Math.sin(t * 0.0135 + 0.7) +
+    0.09 * Math.sin(t * 0.021 - 0.5)
+  );
+}
+
+// Smooth C2 downhill elevation profile (zero sudden drops)
+function trackBaseY(s) {
+  const t = Math.max(0, Math.min(COURSE.length, s));
+  return (
+    210
+    - t * 0.168
+    + 6.5 * Math.sin(t * 0.0095)
+    + 2.8 * Math.sin(t * 0.022 + 0.4)
+    - 10.0 * Math.pow(Math.max(0, (t - 960) / 160), 2) * 0.25
+  );
+}
+
+// Gentle curve banking angle in turns
+function trackBank(s) {
+  const h1 = trackHeading(s + 4);
+  const h0 = trackHeading(s - 4);
+  return Math.max(-0.22, Math.min(0.22, (h1 - h0) * 1.4));
+}
+
+// Course half-width gently breathes wider around alpine bowls
+function trackHalfWidth(s) {
+  return COURSE.halfWidth + 4.5 * Math.sin(s * 0.012 + 0.5);
+}
+
+/**
+ * Deterministic placement of Hero Obstacles & Scenery along the track (s, d).
+ * Well spaced so every showcase prop reads cleanly at high speed AND in Scout Mode.
+ */
+const FEATURES = {
+  ramps: [
+    { s: 92,  d: -1.5, width: 7.2, length: 13.5, height: 2.9 },
+    { s: 295, d: 3.5,  width: 7.6, length: 14.5, height: 3.2 },
+    { s: 545, d: -2.0, width: 8.0, length: 15.0, height: 3.4 },
+    { s: 810, d: 0.5,  width: 8.4, length: 16.0, height: 3.6 },
+  ],
+  barriers: [
+    { s: 152, d: 4.5,  width: 7.2, height: 1.55 },
+    { s: 242, d: -6.5, width: 7.4, height: 1.55 },
+    { s: 410, d: 1.5,  width: 7.8, height: 1.55 },
+    { s: 615, d: -5.2, width: 7.6, height: 1.55 },
+    { s: 735, d: 6.2,  width: 7.4, height: 1.55 },
+    { s: 915, d: 0.0,  width: 8.0, height: 1.55 },
+  ],
+  boulders: [
+    { s: 68,  d: 13.5, radius: 2.9, seed: 11 },
+    { s: 122, d: -15.5, radius: 3.6, seed: 23 },
+    { s: 196, d: 10.5, radius: 2.6, seed: 37 },
+    { s: 268, d: 15.0, radius: 4.1, seed: 41 },
+    { s: 345, d: -11.5, radius: 3.2, seed: 53 },
+    { s: 465, d: 13.2, radius: 3.8, seed: 67 },
+    { s: 510, d: -16.0, radius: 4.5, seed: 73 },
+    { s: 660, d: 11.8, radius: 3.1, seed: 89 },
+    { s: 702, d: -14.5, radius: 4.0, seed: 97 },
+    { s: 858, d: -12.8, radius: 3.5, seed: 103 },
+    { s: 955, d: 14.0, radius: 4.2, seed: 109 },
+    { s: 1020, d: -15.0, radius: 3.8, seed: 127 },
+  ],
+  rails: [
+    { s: 365, d: -2.5, width: 1.25, length: 18.0, height: 1.15 },
+    { s: 685, d: 2.5,  width: 1.3,  length: 20.0, height: 1.2 },
+  ],
+  chalets: [
+    { s: 130, d: -31, rot: 0.25,  scale: 1.05 },
+    { s: 315, d: 34,  rot: -0.35, scale: 1.15 },
+    { s: 525, d: -33, rot: 0.18,  scale: 1.12 },
+    { s: 760, d: 32,  rot: -0.45, scale: 1.18 },
+    { s: 995, d: -30, rot: 0.22,  scale: 1.1 },
+  ],
+};
+
+// ==========================================================================
+// MODULE: assets.js
+// ==========================================================================
+function makeCanvas(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  return c;
+}
+
+/**
+ * Generates a crisp tangent-space NormalMap and RoughnessMap from any image/canvas
+ * entirely in the browser using a Sobel filter. Clamps size to maxSize for Android VRAM.
+ */
+function buildNormalAndRoughness(sourceImg, normalStrength = 2.0, maxSize = 1024, wrapRepeat = true) {
+  const w0 = sourceImg.naturalWidth || sourceImg.width || 512;
+  const h0 = sourceImg.naturalHeight || sourceImg.height || 512;
+  const scale = Math.min(1, maxSize / Math.max(w0, h0));
+  const w = Math.max(64, Math.round(w0 * scale));
+  const h = Math.max(64, Math.round(h0 * scale));
+
+  const srcC = makeCanvas(w, h);
+  const sctx = srcC.getContext('2d', { willReadFrequently: true });
+  sctx.drawImage(sourceImg, 0, 0, w, h);
+  const data = sctx.getImageData(0, 0, w, h).data;
+
+  const luma = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) {
+    const p = i * 4;
+    luma[i] = (0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2]) / 255;
+  }
+
+  const nC = makeCanvas(w, h);
+  const nctx = nC.getContext('2d');
+  const nImg = nctx.createImageData(w, h);
+
+  const rC = makeCanvas(w, h);
+  const rctx = rC.getContext('2d');
+  const rImg = rctx.createImageData(w, h);
+
+  const sample = (x, y) => {
+    if (wrapRepeat) {
+      x = (x + w) % w;
+      y = (y + h) % h;
+    } else {
+      x = Math.max(0, Math.min(w - 1, x));
+      y = Math.max(0, Math.min(h - 1, y));
+    }
+    return luma[y * w + x];
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1);
+      const tc = sample(x,     y - 1);
+      const tr = sample(x + 1, y - 1);
+      const ml = sample(x - 1, y);
+      const mr = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1);
+      const bc = sample(x,     y + 1);
+      const br = sample(x + 1, y + 1);
+
+      const dx = (tr + 2 * mr + br) - (tl + 2 * ml + bl);
+      const dy = (bl + 2 * bc + br) - (tl + 2 * tc + tr);
+      let nx = -dx * normalStrength;
+      let ny = -dy * normalStrength;
+      let nz = 1.0;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+
+      const idx = (y * w + x) * 4;
+      nImg.data[idx]     = Math.round((nx * 0.5 + 0.5) * 255);
+      nImg.data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      nImg.data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      nImg.data[idx + 3] = 255;
+
+      // Roughness: crevices slightly rougher, exposed facets slightly crisper
+      const lv = luma[y * w + x];
+      const rough = Math.round(Math.max(70, Math.min(245, 225 - lv * 75)));
+      rImg.data[idx] = rImg.data[idx + 1] = rImg.data[idx + 2] = rough;
+      rImg.data[idx + 3] = 255;
+    }
+  }
+
+  nctx.putImageData(nImg, 0, 0);
+  rctx.putImageData(rImg, 0, 0);
+  return { normalCanvas: nC, roughCanvas: rC };
+}
+
+/**
+ * Extracts warm amber chalet windows into an emissive glow map.
+ */
+function buildChaletEmissive(sourceImg, maxSize = 1024) {
+  const w0 = sourceImg.naturalWidth || sourceImg.width || 512;
+  const h0 = sourceImg.naturalHeight || sourceImg.height || 512;
+  const scale = Math.min(1, maxSize / Math.max(w0, h0));
+  const w = Math.max(64, Math.round(w0 * scale));
+  const h = Math.max(64, Math.round(h0 * scale));
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(sourceImg, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    const warmWindow = r > 175 && g > 125 && b < 145 && (r - b) > 55;
+    if (warmWindow) {
+      d[i]     = Math.min(255, Math.round(r * 1.15));
+      d[i + 1] = Math.min(255, Math.round(g * 0.95));
+      d[i + 2] = Math.round(b * 0.45);
+    } else {
+      d[i] = d[i + 1] = d[i + 2] = 0;
+    }
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+/**
+ * Preserves native transparent PNG cutouts; if an image was saved without alpha
+ * (e.g., white JPG), strips only border-connected white background via BFS flood-fill
+ * so white snow resting inside pine branches remains 100% crisp and intact.
+ */
+function cleanCutoutCanvas(sourceImg, maxSize = 1024) {
+  const w0 = sourceImg.naturalWidth || sourceImg.width || 512;
+  const h0 = sourceImg.naturalHeight || sourceImg.height || 512;
+  const scale = Math.min(1, maxSize / Math.max(w0, h0));
+  const w = Math.max(64, Math.round(w0 * scale));
+  const h = Math.max(64, Math.round(h0 * scale));
+
+  const c = makeCanvas(w, h);
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(sourceImg, 0, 0, w, h);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  const corners = [0, (w - 1) * 4, ((h - 1) * w) * 4, (h * w - 1) * 4];
+  const hasNativeAlpha = corners.some(idx => d[idx + 3] < 200);
+
+  if (!hasNativeAlpha) {
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let head = 0, tail = 0;
+
+    const isBgWhite = (p) => {
+      const r = d[p], g = d[p + 1], b = d[p + 2];
+      const maxC = Math.max(r, g, b);
+      const minC = Math.min(r, g, b);
+      return maxC > 228 && (maxC - minC) < 28;
+    };
+
+    const push = (x, y) => {
+      const i = y * w + x;
+      if (!visited[i] && isBgWhite(i * 4)) {
+        visited[i] = 1;
+        queue[tail++] = i;
+      }
+    };
+
+    for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+    for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+
+    while (head < tail) {
+      const i = queue[head++];
+      d[i * 4 + 3] = 0;
+      const x = i % w;
+      const y = (i - x) / w;
+      if (x > 0) push(x - 1, y);
+      if (x < w - 1) push(x + 1, y);
+      if (y > 0) push(x, y - 1);
+      if (y < h - 1) push(x, y + 1);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  return c;
+}
+
+// --- Clean procedural fallback generators if user hasn't uploaded images yet ---
+function makeFallbackSky() {
+  const c = makeCanvas(1024, 512);
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0.0, '#123a6d');
+  g.addColorStop(0.32, '#4a85c4');
+  g.addColorStop(0.50, '#f3d8b1');
+  g.addColorStop(0.56, '#dce8f5');
+  g.addColorStop(1.0, '#9fb8d4');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Subtle sun halo matching panorama azimuth ~0.35
+  const sg = ctx.createRadialGradient(358, 224, 8, 358, 224, 150);
+  sg.addColorStop(0, 'rgba(255,252,235,1)');
+  sg.addColorStop(0.25, 'rgba(255,222,165,0.65)');
+  sg.addColorStop(1, 'rgba(255,210,145,0)');
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Stylized Matterhorn ridge silhouette
+  ctx.beginPath();
+  ctx.moveTo(0, 320);
+  for (let x = 0; x <= 1024; x += 16) {
+    const peak = Math.sin(x * 0.015) * 30 + Math.abs(Math.sin(x * 0.041)) * 42;
+    ctx.lineTo(x, 268 - peak);
+  }
+  ctx.lineTo(1024, 512);
+  ctx.lineTo(0, 512);
+  ctx.closePath();
+  ctx.fillStyle = '#5a7392';
+  ctx.fill();
+  return c;
+}
+
+function makeFallbackSnow() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ebf2f9';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 420; i++) {
+    const y = (i * 19) % 256;
+    const x = (i * 53) % 256;
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(186,208,232,0.34)' : 'rgba(255,255,255,0.55)';
+    ctx.fillRect(x, y, 36 + (i % 24), 3);
+  }
+  return c;
+}
+
+function makeFallbackRock() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#606b79';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 180; i++) {
+    const x = (i * 71) % 256;
+    const y = (i * 43) % 256;
+    ctx.fillStyle = i % 3 === 0 ? '#47515e' : (i % 5 === 0 ? '#d8e3ee' : '#7b8796');
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + 28, y + 8);
+    ctx.lineTo(x + 14, y + 26);
+    ctx.closePath();
+    ctx.fill();
+  }
+  return c;
+}
+
+function makeFallbackWood() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  for (let row = 0; row < 8; row++) {
+    ctx.fillStyle = row % 2 === 0 ? '#8a6b52' : '#775d49';
+    ctx.fillRect(0, row * 32, 256, 30);
+    ctx.fillStyle = '#3f3026';
+    ctx.fillRect(0, row * 32 + 30, 256, 2);
+  }
+  return c;
+}
+
+function makeFallbackPine() {
+  const c = makeCanvas(256, 384);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#4e3524';
+  ctx.fillRect(114, 300, 28, 84);
+  for (let tier = 0; tier < 6; tier++) {
+    const y = 320 - tier * 46;
+    const hw = 104 - tier * 14;
+    ctx.beginPath();
+    ctx.moveTo(128, y - 78);
+    ctx.lineTo(128 + hw, y);
+    ctx.lineTo(128 - hw, y);
+    ctx.closePath();
+    ctx.fillStyle = '#1d4430';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(128, y - 78);
+    ctx.lineTo(128 + hw * 0.72, y - 24);
+    ctx.lineTo(128 - hw * 0.72, y - 24);
+    ctx.closePath();
+    ctx.fillStyle = '#e7f0f8';
+    ctx.fill();
+  }
+  return c;
+}
+
+function makeFallbackBoard() {
+  const c = makeCanvas(128, 512);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#151921';
+  ctx.fillRect(0, 0, 128, 512);
+  ctx.fillStyle = '#f97316';
+  ctx.beginPath(); ctx.moveTo(0, 110); ctx.lineTo(128, 200); ctx.lineTo(128, 260); ctx.lineTo(0, 170); ctx.fill();
+  ctx.fillStyle = '#38bdf8';
+  ctx.beginPath(); ctx.moveTo(0, 320); ctx.lineTo(128, 230); ctx.lineTo(128, 290); ctx.lineTo(0, 380); ctx.fill();
+  ctx.fillStyle = '#cbd5e1';
+  ctx.beginPath(); ctx.moveTo(64, 195); ctx.lineTo(106, 265); ctx.lineTo(22, 265); ctx.closePath(); ctx.fill();
+  return c;
+}
+
+function makeFallbackBarrier() {
+  const c = makeCanvas(512, 128);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = '#ea580c';
+  for (let x = -128; x < 640; x += 72) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0); ctx.lineTo(x + 36, 0); ctx.lineTo(x + 100, 128); ctx.lineTo(x + 64, 128);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(0, 0, 512, 10);
+  ctx.fillRect(0, 118, 512, 10);
+  return c;
+}
+
+function makeFallbackJacket() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#cf6d1d';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y += 32) {
+    ctx.fillStyle = '#a75311';
+    ctx.fillRect(0, y, 256, 3);
+    ctx.fillStyle = 'rgba(255,220,175,0.2)';
+    ctx.fillRect(0, y + 6, 256, 8);
+  }
+  return c;
+}
+
+function makeFallbackChalet() {
+  const c = makeCanvas(256, 256);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#624733';
+  ctx.fillRect(0, 0, 256, 200);
+  ctx.fillStyle = '#8b95a2';
+  ctx.fillRect(0, 200, 256, 56);
+  for (let r = 0; r < 2; r++) {
+    for (let col = 0; col < 2; col++) {
+      const wx = 44 + col * 112;
+      const wy = 44 + r * 80;
+      ctx.fillStyle = '#f6b94c';
+      ctx.fillRect(wx, wy, 56, 50);
+      ctx.strokeStyle = '#3e2c20';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(wx, wy, 56, 50);
+    }
+  }
+  return c;
+}
+
+const FALLBACKS = {
+  sky: makeFallbackSky,
+  snow: makeFallbackSnow,
+  rock: makeFallbackRock,
+  wood: makeFallbackWood,
+  pine1: makeFallbackPine,
+  pine2: makeFallbackPine,
+  board: makeFallbackBoard,
+  barrier: makeFallbackBarrier,
+  jacket: makeFallbackJacket,
+  chalet: makeFallbackChalet,
+};
+
+function configureWrap(tex, mode, repeat) {
+  if (mode === 'mirror') {
+    tex.wrapS = THREE.MirroredRepeatWrapping;
+    tex.wrapT = THREE.MirroredRepeatWrapping;
+  } else if (mode === 'repeat') {
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+  } else {
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+  }
+  if (repeat) tex.repeat.set(repeat[0], repeat[1]);
+}
+
+function loadImageElement(url) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('Failed to load ' + url));
+    img.src = url;
+  });
+}
+
+async function loadAllAssets(renderer, onProgress) {
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4);
+  const assets = {};
+  const status = [];
+  let loadedCount = 0;
+
+  const jobs = ASSET_MANIFEST.map(async (item, idx) => {
+    let source = null;
+    let isReal = false;
+    try {
+      source = await loadImageElement(item.path);
+      isReal = true;
+    } catch {
+      source = FALLBACKS[item.key]();
+      isReal = false;
+    }
+
+    const wrap = item.seamless || 'clamp';
+    const rep = item.repeat || null;
+
+    if (item.type === 'sky') {
+      const tex = new THREE.Texture(source);
+      tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      tex.anisotropy = maxAniso;
+      assets[item.key] = { map: tex, isReal };
+    } else if (item.type === 'cutout') {
+      const cleaned = cleanCutoutCanvas(source, 1024);
+      const tex = new THREE.CanvasTexture(cleaned);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      assets[item.key] = { map: tex, isReal };
+    } else if (item.type === 'card') {
+      const tex = new THREE.Texture(source);
+      tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      assets[item.key] = { map: tex, isReal };
+    } else if (item.type === 'chalet') {
+      const tex = new THREE.Texture(source);
+      tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      const { normalCanvas, roughCanvas } = buildNormalAndRoughness(source, 2.0, 512, false);
+      const emissiveCanvas = buildChaletEmissive(source, 512);
+      const normalMap = new THREE.CanvasTexture(normalCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      const emissiveMap = new THREE.CanvasTexture(emissiveCanvas);
+      emissiveMap.colorSpace = THREE.SRGBColorSpace;
+      assets[item.key] = { map: tex, normalMap, roughnessMap, emissiveMap, isReal };
+    } else {
+      const tex = new THREE.Texture(source);
+      tex.needsUpdate = true;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      configureWrap(tex, wrap, rep);
+
+      const { normalCanvas, roughCanvas } = buildNormalAndRoughness(
+        source,
+        item.normalStrength || 2.0,
+        item.key === 'snow' || item.key === 'rock' ? 768 : 512,
+        wrap !== 'clamp'
+      );
+      const normalMap = new THREE.CanvasTexture(normalCanvas);
+      const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+      normalMap.anisotropy = maxAniso;
+      configureWrap(normalMap, wrap, rep);
+      configureWrap(roughnessMap, wrap, rep);
+
+      assets[item.key] = { map: tex, normalMap, roughnessMap, isReal };
+    }
+
+    loadedCount++;
+    status.push({ key: item.key, label: item.label, path: item.path, ok: isReal });
+    if (onProgress) onProgress(loadedCount / ASSET_MANIFEST.length, item.label, isReal);
+    return idx;
+  });
+
+  await Promise.all(jobs);
+  status.sort((a, b) =>
+    ASSET_MANIFEST.findIndex(x => x.key === a.key) -
+    ASSET_MANIFEST.findIndex(x => x.key === b.key)
+  );
+  return { assets, status, realCount: status.filter(s => s.ok).length, total: status.length };
+}
+
+/**
+ * Generates a crisp banner sign canvas texture (no external image needed).
+ */
+function makeSignTexture(mainText, subText, accent = '#f97316') {
+  const c = makeCanvas(512, 160);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, 512, 14);
+  ctx.fillRect(0, 146, 512, 14);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 58px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(mainText, 256, 70);
+  ctx.fillStyle = '#93c5fd';
+  ctx.font = '800 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText(subText, 256, 118);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function makeSoftParticleTexture() {
+  const c = makeCanvas(64, 64);
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.45, 'rgba(240,248,255,0.72)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+
+// ==========================================================================
+// MODULE: terrain.js
+// ==========================================================================
+function hash2(x, y) {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
+  return n - Math.floor(n);
+}
+
+function noise2(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy);
+  const b = hash2(ix + 1, iy);
+  const c = hash2(ix, iy + 1);
+  const d = hash2(ix + 1, iy + 1);
+  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+function fbm(x, y, octaves = 4) {
+  let v = 0, amp = 0.5, freq = 1;
+  for (let i = 0; i < octaves; i++) {
+    v += amp * (noise2(x * freq, y * freq) * 2 - 1);
+    freq *= 2.04;
+    amp *= 0.48;
+  }
+  return v;
+}
+
+class AlpineTrack {
+  constructor(assets) {
+    this.assets = assets;
+    this.group = new THREE.Group();
+    this.sStep = COURSE.sStep;
+    this.samples = Math.floor(COURSE.length / this.sStep) + 1;
+    this.center = [];
+    this.tangent = [];
+    this.right = [];
+    this.baseY = [];
+    this.bank = [];
+    this.halfW = [];
+
+    this._buildCenterline();
+    this._buildSnowCorridor();
+    this._buildCliffMassifs();
+    this._buildDistantPeaks();
+  }
+
+  _buildCenterline() {
+    let x = 0, z = 0;
+    for (let i = 0; i < this.samples; i++) {
+      const s = i * this.sStep;
+      const h = trackHeading(s);
+      const tx = Math.sin(h);
+      const tz = -Math.cos(h);
+      const rx = Math.cos(h);
+      const rz = Math.sin(h);
+      const by = trackBaseY(s);
+
+      this.center.push(new THREE.Vector3(x, by, z));
+      this.tangent.push(new THREE.Vector3(tx, 0, tz));
+      this.right.push(new THREE.Vector3(rx, 0, rz));
+      this.baseY.push(by);
+      this.bank.push(trackBank(s));
+      this.halfW.push(trackHalfWidth(s));
+
+      x += tx * this.sStep;
+      z += tz * this.sStep;
+    }
+  }
+
+  _interpCenter(s) {
+    const clamped = Math.max(0, Math.min(COURSE.length, s));
+    const f = clamped / this.sStep;
+    const i0 = Math.min(this.samples - 1, Math.floor(f));
+    const i1 = Math.min(this.samples - 1, i0 + 1);
+    const a = f - i0;
+    const c = new THREE.Vector3().lerpVectors(this.center[i0], this.center[i1], a);
+    const t = new THREE.Vector3().lerpVectors(this.tangent[i0], this.tangent[i1], a).normalize();
+    const r = new THREE.Vector3().lerpVectors(this.right[i0], this.right[i1], a).normalize();
+    const bk = this.bank[i0] + (this.bank[i1] - this.bank[i0]) * a;
+    const hw = this.halfW[i0] + (this.halfW[i1] - this.halfW[i0]) * a;
+    return { c, t, r, bk, hw };
+  }
+
+  /**
+   * Single-source-of-truth terrain elevation at track coordinates (s, d).
+   * Guaranteed smooth across the skiable corridor and gently rising into alpine shoulders.
+   */
+  sampleHeight(s, d) {
+    const { c, bk, hw } = this._interpCenter(s);
+    const ad = Math.abs(d);
+    let y = c.y + d * Math.tan(bk) * 0.65;
+
+    // Gentle snow bowl dish inside playable corridor
+    const dish = Math.min(1, ad / hw);
+    y += dish * dish * 1.15;
+
+    // Soft natural wind undulation on snow (tiny so rides stay silky smooth)
+    y += Math.sin(s * 0.042 + d * 0.09) * 0.16 * dish;
+
+    // Outside playable edge, sweep up into dramatic ski bowls / mountain walls
+    if (ad > hw) {
+      const over = ad - hw;
+      const sideSign = d < 0 ? 1 : -1;
+      const shoulder = Math.min(over, 28);
+      y += Math.pow(shoulder / 12, 1.55) * 4.4;
+      if (over > 28) {
+        const cliff = over - 28;
+        const ridgeNoise = fbm(s * 0.014, (d + sideSign * 19) * 0.024, 4);
+        y += Math.pow(cliff / 14, 1.45) * 9.5 + ridgeNoise * Math.min(24, cliff * 0.6);
+      }
+    }
+    return y;
+  }
+
+  sampleNormal(s, d) {
+    const eps = 0.8;
+    const hs1 = this.sampleHeight(Math.min(COURSE.length, s + eps), d);
+    const hs0 = this.sampleHeight(Math.max(0, s - eps), d);
+    const hd1 = this.sampleHeight(s, d + eps);
+    const hd0 = this.sampleHeight(s, d - eps);
+    const { t, r } = this._interpCenter(s);
+    const vs = t.clone().multiplyScalar(eps * 2).add(new THREE.Vector3(0, hs1 - hs0, 0));
+    const vd = r.clone().multiplyScalar(eps * 2).add(new THREE.Vector3(0, hd1 - hd0, 0));
+    return new THREE.Vector3().crossVectors(vd, vs).normalize();
+  }
+
+  toWorld(s, d, yOffset = 0) {
+    const { c, r } = this._interpCenter(s);
+    const y = this.sampleHeight(s, d) + yOffset;
+    return new THREE.Vector3(c.x + r.x * d, y, c.z + r.z * d);
+  }
+
+  getHeading(s) {
+    return trackHeading(s);
+  }
+
+  getHalfWidth(s) {
+    return this._interpCenter(s).hw;
+  }
+
+  /**
+   * Builds the high-res PBR snow slope + snowy shoulder mesh.
+   */
+  _buildSnowCorridor() {
+    const segS = 360;
+    const segD = 52;
+    const maxD = COURSE.shoulderWidth;
+    const pos = [];
+    const uv = [];
+    const col = [];
+    const idx = [];
+
+    for (let i = 0; i <= segS; i++) {
+      const s = (i / segS) * COURSE.length;
+      const hw = this.getHalfWidth(s);
+      for (let j = 0; j <= segD; j++) {
+        const u = j / segD;
+        const d = (u * 2 - 1) * maxD;
+        const p = this.toWorld(s, d, 0);
+        pos.push(p.x, p.y, p.z);
+        uv.push((d + maxD) * 0.085, s * 0.055);
+
+        // Subtle vertex shading: cooler crisp blue toward edges & groomed center ribbon
+        const edgeRatio = Math.min(1, Math.abs(d) / hw);
+        const groom = Math.exp(-Math.pow(d / 6.5, 2));
+        const tint = new THREE.Color().setRGB(
+          0.95 - edgeRatio * 0.07 + groom * 0.03,
+          0.97 - edgeRatio * 0.04 + groom * 0.02,
+          1.00
+        );
+        col.push(tint.r, tint.g, tint.b);
+      }
+    }
+
+    for (let i = 0; i < segS; i++) {
+      for (let j = 0; j < segD; j++) {
+        const a = i * (segD + 1) + j;
+        const b = a + 1;
+        const c = a + (segD + 1);
+        const d = c + 1;
+        idx.push(a, b, c, b, d, c);
+      }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+
+    const snowTex = this.assets.snow;
+    // Clone repeats suited to long ribbon UVs
+    const map = snowTex.map.clone(); map.needsUpdate = true; map.repeat.set(1.2, 1.8);
+    const nrm = snowTex.normalMap.clone(); nrm.needsUpdate = true; nrm.repeat.set(1.2, 1.8);
+    const rgh = snowTex.roughnessMap.clone(); rgh.needsUpdate = true; rgh.repeat.set(1.2, 1.8);
+
+    const mat = new THREE.MeshStandardMaterial({
+      map,
+      normalMap: nrm,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: rgh,
+      roughness: 0.72,
+      metalness: 0.04,
+      vertexColors: true,
+      envMapIntensity: 0.85,
+    });
+
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    this.group.add(mesh);
+  }
+
+  /**
+   * High-detail flanking granite cliff massifs using rock_albedo PBR + snow-dusted vertex colors.
+   */
+  _buildCliffMassifs() {
+    const rock = this.assets.rock;
+    const mat = new THREE.MeshStandardMaterial({
+      map: rock.map,
+      normalMap: rock.normalMap,
+      normalScale: new THREE.Vector2(1.85, 1.85),
+      roughnessMap: rock.roughnessMap,
+      roughness: 0.9,
+      metalness: 0.06,
+      vertexColors: true,
+      envMapIntensity: 0.55,
+    });
+
+    for (const side of [-1, 1]) {
+      const segS = 180;
+      const segD = 18;
+      const innerD = COURSE.shoulderWidth - 4;
+      const outerD = COURSE.cliffWidth + 68;
+      const pos = [];
+      const uv = [];
+      const col = [];
+      const idx = [];
+
+      for (let i = 0; i <= segS; i++) {
+        const s = (i / segS) * COURSE.length;
+        for (let j = 0; j <= segD; j++) {
+          const t = j / segD;
+          const dAbs = innerD + t * (outerD - innerD);
+          const d = side * dAbs;
+          const baseP = this.toWorld(s, d, -0.4);
+          // Dramatic Matterhorn-style jagged ridges along flanks
+          const crag = Math.pow(t, 1.15) * (24 + 34 * Math.abs(fbm(s * 0.011 + side * 4.3, t * 2.4, 4)));
+          const py = baseP.y + crag - (t < 0.08 ? 2.5 : 0);
+          pos.push(baseP.x, py, baseP.z);
+          uv.push(t * 2.6, s * 0.018);
+          col.push(1, 1, 1);
+        }
+      }
+
+      for (let i = 0; i < segS; i++) {
+        for (let j = 0; j < segD; j++) {
+          const a = i * (segD + 1) + j;
+          const b = a + 1;
+          const c = a + (segD + 1);
+          const d = c + 1;
+          if (side > 0) idx.push(a, b, c, b, d, c);
+          else idx.push(a, c, b, b, c, d);
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+
+      // Snow dusting strictly on upward-facing granite ledges
+      const nrmAttr = geo.attributes.normal;
+      const colAttr = geo.attributes.color;
+      for (let k = 0; k < nrmAttr.count; k++) {
+        const ny = Math.max(0, nrmAttr.getY(k));
+        const snowMix = Math.max(0, Math.min(1, (ny - 0.52) / 0.34));
+        const r = 0.72 + snowMix * 0.85;
+        const g = 0.76 + snowMix * 0.82;
+        const b = 0.84 + snowMix * 0.76;
+        colAttr.setXYZ(k, Math.min(1.5, r), Math.min(1.5, g), Math.min(1.5, b));
+      }
+
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      this.group.add(mesh);
+    }
+  }
+
+  /**
+   * Monumental distant Matterhorn-style alpine horns framing the course ahead.
+   */
+  _buildDistantPeaks() {
+    const rock = this.assets.rock;
+    const mat = new THREE.MeshStandardMaterial({
+      map: rock.map,
+      normalMap: rock.normalMap,
+      roughness: 0.92,
+      metalness: 0.04,
+      vertexColors: true,
+      envMapIntensity: 0.45,
+    });
+
+    const peaks = [
+      { s: 320,  d: -245, r: 120, h: 215, seed: 3.1 },
+      { s: 640,  d: 265,  r: 135, h: 245, seed: 7.4 },
+      { s: 1090, d: -155, r: 145, h: 265, seed: 11.2 },
+      { s: 1120, d: 195,  r: 128, h: 225, seed: 15.8 },
+    ];
+
+    for (const pk of peaks) {
+      const geo = new THREE.ConeGeometry(pk.r, pk.h, 18, 8);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const ratio = (vy + pk.h * 0.5) / pk.h;
+        const n = fbm(vx * 0.015 + pk.seed, vz * 0.015 + ratio * 2.1, 3);
+        const pinch = Math.pow(1 - ratio, 0.72);
+        pos.setXYZ(i, vx * (0.85 + n * 0.35 * (0.4 + pinch)), vy + n * 16 * (1 - ratio * 0.4), vz * (0.85 + n * 0.35 * (0.4 + pinch)));
+      }
+      geo.computeVertexNormals();
+
+      const nrm = geo.attributes.normal;
+      const col = [];
+      for (let i = 0; i < nrm.count; i++) {
+        const ny = Math.max(0, nrm.getY(i));
+        const hy = (pos.getY(i) + pk.h * 0.5) / pk.h;
+        const snow = Math.max(0, Math.min(1, (ny - 0.38) * 2.2 + (hy > 0.62 ? 0.45 : 0)));
+        col.push(0.75 + snow * 0.6, 0.8 + snow * 0.58, 0.9 + snow * 0.5);
+      }
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+
+      const p = this.toWorld(Math.min(COURSE.length, pk.s), 0, -45);
+      const { r } = this._interpCenter(Math.min(COURSE.length, pk.s));
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(p.x + r.x * pk.d, p.y + pk.h * 0.25, p.z + r.z * pk.d);
+      mesh.rotation.y = pk.seed;
+      this.group.add(mesh);
+    }
+  }
+}
+
+// ==========================================================================
+// MODULE: rider.js
+// ==========================================================================
+class AlpineRider {
+  constructor(assets) {
+    this.assets = assets;
+    this.root = new THREE.Group();
+    this.tiltGroup = new THREE.Group();
+    this.spinGroup = new THREE.Group();
+    this.bodyGroup = new THREE.Group();
+    this.root.add(this.tiltGroup);
+    this.tiltGroup.add(this.spinGroup);
+    this.spinGroup.add(this.bodyGroup);
+
+    this.scarfPoints = [];
+    this.scarfMeshes = [];
+
+    this._buildMaterials();
+    this._buildBoard();
+    this._buildCharacter();
+    this._buildScarf();
+  }
+
+  _buildMaterials() {
+    const jkt = this.assets.jacket;
+    this.jacketMat = new THREE.MeshStandardMaterial({
+      map: jkt.map,
+      normalMap: jkt.normalMap,
+      normalScale: new THREE.Vector2(1.45, 1.45),
+      roughnessMap: jkt.roughnessMap,
+      roughness: 0.72,
+      metalness: 0.05,
+      envMapIntensity: 0.7,
+    });
+
+    this.pantsMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.pants,
+      roughness: 0.82,
+      metalness: 0.06,
+    });
+
+    this.darkMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.boots,
+      roughness: 0.65,
+      metalness: 0.14,
+    });
+
+    this.helmetMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.helmet,
+      roughness: 0.34,
+      metalness: 0.25,
+      envMapIntensity: 1.15,
+    });
+
+    this.goggleLensMat = new THREE.MeshStandardMaterial({
+      color: 0xffaa44,
+      roughness: 0.06,
+      metalness: 0.94,
+      envMapIntensity: 2.1,
+    });
+
+    this.packMat = new THREE.MeshStandardMaterial({
+      color: 0x263242,
+      roughness: 0.78,
+      metalness: 0.08,
+    });
+
+    this.boardTopMat = new THREE.MeshStandardMaterial({
+      map: this.assets.board.map,
+      roughness: 0.24,
+      metalness: 0.26,
+      envMapIntensity: 1.35,
+    });
+
+    this.boardEdgeMat = new THREE.MeshStandardMaterial({
+      color: PALETTE.steel,
+      roughness: 0.2,
+      metalness: 0.92,
+    });
+
+    this.scarfMat = new THREE.MeshStandardMaterial({
+      color: 0x38bdf8,
+      roughness: 0.8,
+      metalness: 0.04,
+      side: THREE.DoubleSide,
+    });
+  }
+
+  _buildBoard() {
+    const board = new THREE.Group();
+    board.position.y = 0.06;
+
+    // Sculpted twin-tip freeride board with rockered nose & tail
+    const len = 1.72, wid = 0.31, thick = 0.022;
+    const shape = new THREE.Shape();
+    shape.moveTo(-wid / 2, -len * 0.36);
+    shape.quadraticCurveTo(-wid / 2, -len * 0.5, 0, -len * 0.5);
+    shape.quadraticCurveTo(wid / 2, -len * 0.5, wid / 2, -len * 0.36);
+    shape.lineTo(wid / 2, len * 0.36);
+    shape.quadraticCurveTo(wid / 2, len * 0.5, 0, len * 0.5);
+    shape.quadraticCurveTo(-wid / 2, len * 0.5, -wid / 2, len * 0.36);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: thick,
+      bevelEnabled: true,
+      bevelThickness: 0.008,
+      bevelSize: 0.006,
+      bevelSegments: 2,
+      curveSegments: 14,
+    });
+    geo.rotateX(-Math.PI / 2);
+
+    // Map top graphic cleanly 0..1 across width & length
+    const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const z = pos.getZ(i);
+      // Slight nose/tail rocker lift
+      const nz = Math.abs(z) / (len * 0.5);
+      if (nz > 0.68) {
+        const lift = Math.pow((nz - 0.68) / 0.32, 2) * 0.085;
+        pos.setY(i, pos.getY(i) + lift);
+      }
+      uv.setXY(i, (x / wid) + 0.5, (z / len) + 0.5);
+    }
+    geo.computeVertexNormals();
+
+    const deck = new THREE.Mesh(geo, [this.boardTopMat, this.boardEdgeMat]);
+    deck.castShadow = true;
+    deck.receiveShadow = true;
+    board.add(deck);
+
+    // Sculpted high-back snowboard bindings (stance sideways along board)
+    const makeBinding = (zPos, angle) => {
+      const g = new THREE.Group();
+      g.position.set(0, 0.045, zPos);
+      g.rotation.y = angle;
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.03, 0.14), this.darkMat);
+      const highback = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.18, 0.13), this.darkMat);
+      highback.position.set(-0.11, 0.09, 0);
+      highback.rotation.z = 0.2;
+      const strap = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.018, 8, 16, Math.PI), this.jacketMat);
+      strap.rotation.y = Math.PI / 2;
+      strap.position.set(0.02, 0.06, 0);
+      g.add(base, highback, strap);
+      return g;
+    };
+    board.add(makeBinding(-0.27, 0.22));
+    board.add(makeBinding(0.27, -0.18));
+
+    this.board = board;
+    this.bodyGroup.add(board);
+  }
+
+  _buildCharacter() {
+    // Stance rotated sideways on snowboard (regular stance)
+    this.stance = new THREE.Group();
+    this.stance.rotation.y = Math.PI * 0.42;
+    this.bodyGroup.add(this.stance);
+
+    // Legs & Boots
+    this.legs = [];
+    for (const side of [-1, 1]) {
+      const leg = new THREE.Group();
+      leg.position.set(side * 0.27, 0.1, 0);
+      const boot = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.26), this.darkMat);
+      boot.position.set(0, 0.06, 0.05);
+      boot.castShadow = true;
+
+      const shin = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.31, 6, 12), this.pantsMat);
+      shin.position.set(0, 0.33, 0);
+      shin.castShadow = true;
+
+      const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.096, 0.32, 6, 12), this.pantsMat);
+      thigh.position.set(0, 0.67, 0.04);
+      thigh.rotation.x = -0.22;
+      thigh.castShadow = true;
+
+      leg.add(boot, shin, thigh);
+      this.stance.add(leg);
+      this.legs.push(leg);
+    }
+
+    // Pelvis & Torso
+    this.torso = new THREE.Group();
+    this.torso.position.set(0, 0.84, 0.02);
+    this.stance.add(this.torso);
+
+    const hips = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), this.pantsMat);
+    hips.scale.set(1.22, 0.72, 0.85);
+    hips.castShadow = true;
+    this.torso.add(hips);
+
+    // Puffer Jacket chest (quilted PBR fabric!)
+    const chest = new THREE.Mesh(new THREE.CapsuleGeometry(0.20, 0.34, 8, 16), this.jacketMat);
+    chest.scale.set(1.16, 1.0, 0.82);
+    chest.position.set(0, 0.28, 0);
+    chest.castShadow = true;
+    chest.receiveShadow = true;
+    this.torso.add(chest);
+
+    // Puffer neck collar
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.052, 8, 16), this.jacketMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.position.set(0, 0.56, 0.01);
+    collar.castShadow = true;
+    this.torso.add(collar);
+
+    // Technical freeride backpack
+    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.42, 0.14), this.packMat);
+    pack.position.set(0, 0.31, -0.20);
+    pack.castShadow = true;
+    this.torso.add(pack);
+    const packAccent = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.22, 0.02), this.jacketMat);
+    packAccent.position.set(0.07, 0.33, -0.28);
+    this.torso.add(packAccent);
+
+    // Articulated Arms & Mitten Gloves
+    const makeArm = (side) => {
+      const shoulder = new THREE.Group();
+      shoulder.position.set(side * 0.28, 0.46, 0);
+      const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.24, 6, 10), this.jacketMat);
+      upper.position.set(side * 0.07, -0.14, 0.03);
+      upper.rotation.z = side * 0.35;
+      upper.castShadow = true;
+
+      const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.21, 6, 10), this.jacketMat);
+      forearm.position.set(side * 0.16, -0.34, 0.11);
+      forearm.rotation.z = side * 0.48;
+      forearm.rotation.x = -0.35;
+      forearm.castShadow = true;
+
+      const glove = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), this.darkMat);
+      glove.position.set(side * 0.23, -0.45, 0.19);
+      glove.castShadow = true;
+
+      shoulder.add(upper, forearm, glove);
+      return shoulder;
+    };
+    this.armL = makeArm(-1);
+    this.armR = makeArm(1);
+    this.torso.add(this.armL, this.armR);
+
+    // Head, Matte Freeride Helmet & Reflective Mirrored Goggles
+    this.head = new THREE.Group();
+    this.head.position.set(0, 0.72, 0.02);
+    this.torso.add(this.head);
+
+    const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.165, 18, 14), this.helmetMat);
+    helmet.scale.set(0.96, 1.02, 1.08);
+    helmet.castShadow = true;
+    this.head.add(helmet);
+
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.168, 0.025, 16, 1, false, -0.9, 1.8), this.helmetMat);
+    brim.position.set(0, 0.05, 0.05);
+    brim.rotation.x = 0.2;
+    this.head.add(brim);
+
+    const goggleFrame = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.162, 0.162, 0.095, 18, 1, true, -0.82, 1.64),
+      new THREE.MeshStandardMaterial({ color: PALETTE.goggleFrame, roughness: 0.4, side: THREE.DoubleSide })
+    );
+    goggleFrame.position.set(0, 0.015, 0.02);
+    this.head.add(goggleFrame);
+
+    const lens = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.166, 0.166, 0.075, 18, 1, true, -0.74, 1.48),
+      this.goggleLensMat
+    );
+    lens.position.set(0, 0.015, 0.023);
+    this.head.add(lens);
+
+    const faceMask = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.135, 0.145, 0.12, 14),
+      this.pantsMat
+    );
+    faceMask.position.set(0, -0.09, 0.02);
+    this.head.add(faceMask);
+  }
+
+  _buildScarf() {
+    this.scarfRoot = new THREE.Group();
+    this.scarfRoot.position.set(0, 0.56, -0.14);
+    this.torso.add(this.scarfRoot);
+
+    for (let i = 0; i < 4; i++) {
+      const seg = new THREE.Mesh(new THREE.PlaneGeometry(0.10, 0.18), this.scarfMat);
+      seg.position.set(0, -i * 0.02, -0.09 - i * 0.16);
+      seg.rotation.x = Math.PI / 2;
+      this.scarfRoot.add(seg);
+      this.scarfMeshes.push(seg);
+    }
+  }
+
+  updatePose(dt, t, state) {
+    const {
+      carve = 0,
+      speedRatio = 0,
+      grounded = true,
+      tucking = false,
+      grabType = null,
+      flipPitch = 0,
+      spinYaw = 0,
+      wipeoutTimer = 0,
+      slopePitch = 0,
+      slopeRoll = 0,
+    } = state;
+
+    // Board hugs slope orientation smoothly
+    const targetPitch = grounded ? slopePitch : slopePitch * 0.25;
+    const targetRoll = grounded ? slopeRoll - carve * 0.42 : -carve * 0.18;
+    this.tiltGroup.rotation.x = THREE.MathUtils.lerp(this.tiltGroup.rotation.x, targetPitch, Math.min(1, dt * 10));
+    this.tiltGroup.rotation.z = THREE.MathUtils.lerp(this.tiltGroup.rotation.z, targetRoll, Math.min(1, dt * 10));
+
+    // Tricks / Flips / Spin
+    this.spinGroup.rotation.set(flipPitch, spinYaw, 0);
+
+    if (wipeoutTimer > 0) {
+      this.bodyGroup.rotation.x += dt * 7.5;
+      this.bodyGroup.rotation.z += dt * 4.2;
+      return;
+    }
+    this.bodyGroup.rotation.x = THREE.MathUtils.lerp(this.bodyGroup.rotation.x, 0, Math.min(1, dt * 12));
+    this.bodyGroup.rotation.z = THREE.MathUtils.lerp(this.bodyGroup.rotation.z, 0, Math.min(1, dt * 12));
+
+    // Dynamic compression for tuck / grab / idle breathing
+    const crouch = grabType ? 0.34 : (tucking ? 0.26 : Math.sin(t * 2.2) * 0.015);
+    this.torso.position.y = THREE.MathUtils.lerp(this.torso.position.y, 0.84 - crouch, Math.min(1, dt * 12));
+    this.torso.rotation.x = THREE.MathUtils.lerp(
+      this.torso.rotation.x,
+      grabType ? 0.56 : (tucking ? 0.42 : 0.12 + speedRatio * 0.14),
+      Math.min(1, dt * 10)
+    );
+    this.torso.rotation.z = THREE.MathUtils.lerp(this.torso.rotation.z, -carve * 0.18, Math.min(1, dt * 10));
+
+    // Arm balance & grab reaches
+    if (grabType === 'INDY' || grabType === 'RODEO') {
+      this.armR.rotation.set(0.65, 0, -0.85);
+      this.armL.rotation.set(-0.25, 0, 0.55);
+    } else if (grabType === 'MELON') {
+      this.armL.rotation.set(0.65, 0, 0.85);
+      this.armR.rotation.set(-0.25, 0, -0.55);
+    } else if (tucking) {
+      this.armL.rotation.set(0.38, 0, 0.25);
+      this.armR.rotation.set(0.38, 0, -0.25);
+    } else {
+      this.armL.rotation.set(Math.sin(t * 3.0) * 0.06, 0, -0.22 + carve * 0.24);
+      this.armR.rotation.set(-Math.sin(t * 3.0) * 0.06, 0, 0.22 + carve * 0.24);
+    }
+
+    // Look down the slope smoothly
+    this.head.rotation.y = THREE.MathUtils.lerp(this.head.rotation.y, -Math.PI * 0.36 + carve * 0.2, Math.min(1, dt * 10));
+
+    // Scarf wind flutter
+    for (let i = 0; i < this.scarfMeshes.length; i++) {
+      const m = this.scarfMeshes[i];
+      const wave = Math.sin(t * (9 + speedRatio * 14) - i * 1.1) * (0.04 + speedRatio * 0.09) * (i + 1) * 0.5;
+      m.position.x = wave;
+      m.position.y = (0.04 + speedRatio * 0.06) * i + Math.cos(t * 11 - i) * 0.02;
+      m.rotation.z = wave * 2.2;
+    }
+  }
+}
+
+// ==========================================================================
+// MODULE: obstacles.js
+// ==========================================================================
+function seededRand(seed) {
+  let x = Math.sin(seed * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+class ObstacleField {
+  constructor(track, assets) {
+    this.track = track;
+    this.assets = assets;
+    this.group = new THREE.Group();
+
+    this.ramps = [];
+    this.barriers = [];
+    this.boulders = [];
+    this.rails = [];
+
+    this._buildMaterials();
+    this._buildRamps();
+    this._buildBarriers();
+    this._buildBoulders();
+    this._buildRails();
+    this._buildArches();
+  }
+
+  _buildMaterials() {
+    const wood = this.assets.wood;
+    const snow = this.assets.snow;
+    const rock = this.assets.rock;
+    const barrier = this.assets.barrier;
+
+    this.woodMat = new THREE.MeshStandardMaterial({
+      map: wood.map,
+      normalMap: wood.normalMap,
+      normalScale: new THREE.Vector2(1.4, 1.4),
+      roughnessMap: wood.roughnessMap,
+      roughness: 0.85,
+      metalness: 0.06,
+    });
+
+    this.snowDeckMat = new THREE.MeshStandardMaterial({
+      map: snow.map,
+      normalMap: snow.normalMap,
+      roughnessMap: snow.roughnessMap,
+      roughness: 0.65,
+      metalness: 0.05,
+    });
+
+    this.rockMat = new THREE.MeshStandardMaterial({
+      map: rock.map,
+      normalMap: rock.normalMap,
+      normalScale: new THREE.Vector2(1.9, 1.9),
+      roughnessMap: rock.roughnessMap,
+      roughness: 0.88,
+      metalness: 0.06,
+    });
+
+    this.bannerMat = new THREE.MeshStandardMaterial({
+      map: barrier.map,
+      normalMap: barrier.normalMap,
+      normalScale: new THREE.Vector2(0.8, 0.8),
+      roughness: 0.72,
+      metalness: 0.05,
+      side: THREE.DoubleSide,
+    });
+
+    this.steelMat = new THREE.MeshStandardMaterial({
+      color: 0xd0d9e4,
+      roughness: 0.24,
+      metalness: 0.9,
+      envMapIntensity: 1.45,
+    });
+
+    this.poleMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      roughness: 0.48,
+      metalness: 0.1,
+    });
+  }
+
+  _placeOnTrack(obj, s, d, yOffset = 0) {
+    const pos = this.track.toWorld(s, d, yOffset);
+    obj.position.copy(pos);
+    obj.rotation.y = -this.track.getHeading(s);
+    this.group.add(obj);
+    return obj;
+  }
+
+  /**
+   * 1. Big Air Snow & Weathered Larch Timber Kicker Ramp (anchored 2.5m deep — zero floating!)
+   */
+  _buildRamps() {
+    for (const r of FEATURES.ramps) {
+      const g = new THREE.Group();
+      const hw = r.width * 0.5;
+      const hl = r.length * 0.5;
+      const skirt = 2.6;
+
+      // Profile side wedge extruded across ramp width
+      const shape = new THREE.Shape();
+      shape.moveTo(-hl, -skirt);
+      shape.lineTo(hl, -skirt);
+      shape.lineTo(hl, r.height);
+      shape.quadraticCurveTo(0, r.height * 0.28, -hl, 0.05);
+      shape.closePath();
+
+      const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth: r.width, bevelEnabled: false });
+      bodyGeo.translate(0, 0, -hw);
+      bodyGeo.rotateY(Math.PI / 2);
+      const body = new THREE.Mesh(bodyGeo, [this.woodMat, this.snowDeckMat]);
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+
+      // Curved snow top cap surface matching rider takeoff lip
+      const topGeo = new THREE.PlaneGeometry(r.width + 0.1, r.length, 4, 16);
+      topGeo.rotateX(-Math.PI / 2);
+      const tp = topGeo.attributes.position;
+      for (let i = 0; i < tp.count; i++) {
+        const z = tp.getZ(i);
+        // z runs -hl (lip, forward) to +hl (entry, behind)
+        const u = (hl - z) / r.length; // 0 at entry -> 1 at lip
+        tp.setY(i, Math.pow(u, 1.65) * r.height + 0.06);
+      }
+      topGeo.computeVertexNormals();
+      const cap = new THREE.Mesh(topGeo, this.snowDeckMat);
+      cap.receiveShadow = true;
+      g.add(cap);
+
+      // Side ripstop hazard marker skirts & tall takeoff guide flags
+      for (const side of [-1, 1]) {
+        const trim = new THREE.Mesh(new THREE.BoxGeometry(0.18, r.height + 0.55, r.length * 0.42), this.bannerMat);
+        trim.position.set(side * (hw + 0.08), r.height * 0.42, -hl + r.length * 0.21);
+        trim.castShadow = true;
+        g.add(trim);
+
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.2, 8), this.poleMat);
+        pole.position.set(side * (hw + 0.15), r.height + 0.9, -hl + 0.25);
+        pole.castShadow = true;
+        g.add(pole);
+
+        const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 0.42), this.bannerMat);
+        flag.position.set(side * (hw + 0.52), r.height + 1.72, -hl + 0.25);
+        g.add(flag);
+      }
+
+      this._placeOnTrack(g, r.s, r.d, 0);
+      this.ramps.push({ ...r, group: g });
+    }
+  }
+
+  /**
+   * 2. Alpine Hazard Safety Barrier / Roadblock (ripstop chevron cloth + timber A-frame trestles)
+   */
+  _buildBarriers() {
+    for (const b of FEATURES.barriers) {
+      const g = new THREE.Group();
+      const hw = b.width * 0.5;
+
+      // Tensioned woven chevron banner
+      const cloth = new THREE.Mesh(new THREE.BoxGeometry(b.width, 1.05, 0.08), this.bannerMat);
+      cloth.position.set(0, 1.02, 0);
+      cloth.castShadow = true;
+      cloth.receiveShadow = true;
+      g.add(cloth);
+
+      // Timber horizontal top & bottom rails
+      for (const ry of [0.50, 1.54]) {
+        const beam = new THREE.Mesh(new THREE.BoxGeometry(b.width + 0.4, 0.12, 0.14), this.woodMat);
+        beam.position.set(0, ry, 0);
+        beam.castShadow = true;
+        g.add(beam);
+      }
+
+      // Three sturdy timber A-frame legs sunk 1.2m into snow so zero hovering
+      for (const lx of [-hw + 0.18, 0, hw - 0.18]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.95, 0.18), this.woodMat);
+        post.position.set(lx, 0.35, 0);
+        post.castShadow = true;
+        g.add(post);
+
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.45, 0.14), this.woodMat);
+        foot.position.set(lx, 0.25, 0.42);
+        foot.rotation.x = -0.45;
+        foot.castShadow = true;
+        g.add(foot);
+      }
+
+      // Reflective orange slalom hazard poles flanking barrier edges
+      for (const side of [-1, 1]) {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 2.4, 8), this.poleMat);
+        p.position.set(side * (hw + 0.22), 1.1, 0);
+        p.castShadow = true;
+        g.add(p);
+      }
+
+      this._placeOnTrack(g, b.s, b.d, 0);
+      this.barriers.push({ ...b, group: g, cleared: false });
+    }
+  }
+
+  /**
+   * 3. Fractured Alpine Granite Boulders with crisp faceted displacement + snow caps
+   */
+  _buildBoulders() {
+    for (const rk of FEATURES.boulders) {
+      const g = new THREE.Group();
+      const r = rk.radius;
+
+      // Angular subdivided icosahedron deformed for sharp fractured granite ledges
+      const geo = new THREE.IcosahedronGeometry(r, 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const vx = pos.getX(i);
+        const vy = pos.getY(i);
+        const vz = pos.getZ(i);
+        const n = seededRand(rk.seed + Math.round(vx * 3.1) * 7 + Math.round(vy * 3.7) * 13 + Math.round(vz * 2.9) * 19);
+        const scale = 0.78 + n * 0.42;
+        pos.setXYZ(i, vx * scale * 1.15, vy * scale * 0.85, vz * scale);
+      }
+      geo.computeVertexNormals();
+      const rockMesh = new THREE.Mesh(geo, this.rockMat);
+      rockMesh.position.y = r * 0.35;
+      rockMesh.castShadow = true;
+      rockMesh.receiveShadow = true;
+      g.add(rockMesh);
+
+      // Sculpted snow pillow resting organically atop the granite boulder
+      const capGeo = new THREE.SphereGeometry(r * 0.72, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.48);
+      capGeo.scale(1.18, 0.36, 1.0);
+      const cap = new THREE.Mesh(capGeo, this.snowDeckMat);
+      cap.position.y = r * 0.96;
+      cap.receiveShadow = true;
+      g.add(cap);
+
+      // Smaller satellite granite rubble chunk
+      const subGeo = new THREE.DodecahedronGeometry(r * 0.42, 0);
+      const sub = new THREE.Mesh(subGeo, this.rockMat);
+      sub.position.set(r * 0.85, r * 0.08, r * 0.4);
+      sub.rotation.set(0.4, rk.seed, 0.2);
+      sub.castShadow = true;
+      g.add(sub);
+
+      this._placeOnTrack(g, rk.s, rk.d, -0.45);
+      this.boulders.push({ ...rk, group: g });
+    }
+  }
+
+  /**
+   * 4. Competition Brushed-Steel Down-Box Grind Beams
+   */
+  _buildRails() {
+    for (const rl of FEATURES.rails) {
+      const g = new THREE.Group();
+      const deck = new THREE.Mesh(new THREE.BoxGeometry(rl.width, 0.14, rl.length), this.steelMat);
+      deck.position.y = rl.height;
+      deck.castShadow = true;
+      deck.receiveShadow = true;
+      g.add(deck);
+
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(rl.width + 0.08, 0.16, rl.length - 0.1), this.poleMat);
+      trim.position.y = rl.height - 0.12;
+      g.add(trim);
+
+      for (let z = -rl.length * 0.4; z <= rl.length * 0.4; z += rl.length * 0.4) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.28, rl.height + 1.8, 0.28), this.woodMat);
+        leg.position.set(0, rl.height * 0.5 - 0.9, z);
+        leg.castShadow = true;
+        g.add(leg);
+      }
+
+      this._placeOnTrack(g, rl.s, rl.d, 0);
+      this.rails.push({ ...rl, group: g });
+    }
+  }
+
+  /**
+   * 5. Timber Start Gate & Finish Arch
+   */
+  _buildArches() {
+    const buildArch = (s, mainLabel, subLabel, accent) => {
+      const g = new THREE.Group();
+      const span = 18.0;
+      const h = 7.4;
+
+      for (const side of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.65, h + 3.0, 0.65), this.woodMat);
+        leg.position.set(side * (span * 0.5), h * 0.5 - 1.5, 0);
+        leg.castShadow = true;
+        g.add(leg);
+      }
+
+      const topBeam = new THREE.Mesh(new THREE.BoxGeometry(span + 2.2, 0.72, 0.78), this.woodMat);
+      topBeam.position.set(0, h + 0.1, 0);
+      topBeam.castShadow = true;
+      g.add(topBeam);
+
+      const signMat = new THREE.MeshStandardMaterial({
+        map: makeSignTexture(mainLabel, subLabel, accent),
+        roughness: 0.48,
+        metalness: 0.1,
+      });
+      const sign = new THREE.Mesh(new THREE.BoxGeometry(9.6, 2.35, 0.28), signMat);
+      sign.position.set(0, h - 0.9, 0);
+      sign.castShadow = true;
+      g.add(sign);
+
+      this._placeOnTrack(g, s, 0, 0);
+    };
+
+    buildArch(18, 'SWISS ALPS', 'FREERIDE DESCENT · v4.2', '#f97316');
+    buildArch(COURSE.length - 48, 'FINISH', 'ALPINE GATE · v4.2', '#38bdf8');
+  }
+}
+
+// ==========================================================================
+// MODULE: scenery.js
+// ==========================================================================
+function rand(seed) {
+  const x = Math.sin(seed * 91.3458) * 47453.5453;
+  return x - Math.floor(x);
+}
+
+class AlpineScenery {
+  constructor(track, assets) {
+    this.track = track;
+    this.assets = assets;
+    this.group = new THREE.Group();
+    this.gondolas = [];
+    this.smokePuffs = [];
+
+    this._buildForest();
+    this._buildChalets();
+    this._buildCourseFlags();
+    this._buildGondola();
+    this._buildSnowfall();
+  }
+
+  /**
+   * 2.5D Crossed-Plane Photorealistic Spruce & Fir Forest using InstancedMesh.
+   * Each tree uses TWO intersecting upright quads forming an X, rendered with alphaTest
+   * so hundreds of richly snow-laden evergreens run smoothly on mobile Android.
+   */
+  _buildForest() {
+    const buildSpecies = (tex, count, heightMin, heightMax, seedOffset) => {
+      const geo = new THREE.PlaneGeometry(1, 1);
+      geo.translate(0, 0.5, 0); // Anchor bottom trunk flush at y = 0
+
+      // Crossed double quad merged cleanly into one BufferGeometry
+      const gA = geo.clone();
+      const gB = geo.clone().rotateY(Math.PI / 2);
+      const posA = gA.attributes.position.array;
+      const posB = gB.attributes.position.array;
+      const uvA = gA.attributes.uv.array;
+      const uvB = gB.attributes.uv.array;
+      const nrmA = gA.attributes.normal.array;
+      const nrmB = gB.attributes.normal.array;
+
+      const positions = new Float32Array(posA.length + posB.length);
+      positions.set(posA, 0); positions.set(posB, posA.length);
+      const uvs = new Float32Array(uvA.length + uvB.length);
+      uvs.set(uvA, 0); uvs.set(uvB, uvA.length);
+      const normals = new Float32Array(nrmA.length + nrmB.length);
+      normals.set(nrmA, 0); normals.set(nrmB, nrmA.length);
+      const indices = new Uint16Array([0, 2, 1, 1, 2, 3, 4, 6, 5, 5, 6, 7]);
+
+      const crossGeo = new THREE.BufferGeometry();
+      crossGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      crossGeo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      crossGeo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      crossGeo.setIndex(new THREE.BufferAttribute(indices, 1));
+
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        alphaTest: 0.42,
+        side: THREE.DoubleSide,
+        roughness: 0.86,
+        metalness: 0.02,
+      });
+
+      const inst = new THREE.InstancedMesh(crossGeo, mat, count);
+      inst.castShadow = true;
+      inst.receiveShadow = true;
+
+      const dummy = new THREE.Object3D();
+      let placed = 0;
+      let attempt = 0;
+      while (placed < count && attempt < count * 5) {
+        attempt++;
+        const s = 14 + rand(seedOffset + attempt * 1.13) * (COURSE.length - 30);
+        const side = rand(seedOffset + attempt * 2.71) < 0.5 ? -1 : 1;
+        const hw = this.track.getHalfWidth(s);
+        const dAbs = hw + 2.5 + Math.pow(rand(seedOffset + attempt * 3.17), 0.72) * 32;
+        const d = side * dAbs;
+
+        // Avoid clipping through chalets
+        const nearChalet = FEATURES.chalets.some(ch => Math.abs(ch.s - s) < 16 && Math.abs(ch.d - d) < 14);
+        if (nearChalet) continue;
+
+        const h = heightMin + rand(seedOffset + attempt * 5.09) * (heightMax - heightMin);
+        const w = h * (0.64 + rand(seedOffset + attempt * 7.11) * 0.14);
+        const p = this.track.toWorld(s, d, -0.35);
+
+        dummy.position.copy(p);
+        dummy.rotation.set(
+          (rand(seedOffset + attempt * 8.1) - 0.5) * 0.06,
+          rand(seedOffset + attempt * 9.3) * Math.PI * 2,
+          (rand(seedOffset + attempt * 6.7) - 0.5) * 0.05
+        );
+        dummy.scale.set(w, h, w);
+        dummy.updateMatrix();
+        inst.setMatrixAt(placed, dummy.matrix);
+        placed++;
+      }
+      inst.count = placed;
+      inst.instanceMatrix.needsUpdate = true;
+      this.group.add(inst);
+    };
+
+    buildSpecies(this.assets.pine1.map, 175, 11.5, 18.5, 100);
+    buildSpecies(this.assets.pine2.map, 145, 9.5, 15.0, 500);
+  }
+
+  /**
+   * Traditional 3D Swiss Chalets using generated chalet_facade.jpg + warm glowing windows
+   */
+  _buildChalets() {
+    const ch = this.assets.chalet;
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: ch.map,
+      normalMap: ch.normalMap,
+      roughnessMap: ch.roughnessMap,
+      emissive: new THREE.Color(0xffb55a),
+      emissiveMap: ch.emissiveMap,
+      emissiveIntensity: 1.55,
+      roughness: 0.88,
+      metalness: 0.04,
+    });
+
+    const woodMat = new THREE.MeshStandardMaterial({
+      map: this.assets.wood.map,
+      normalMap: this.assets.wood.normalMap,
+      roughness: 0.85,
+    });
+
+    const snowRoofMat = new THREE.MeshStandardMaterial({
+      map: this.assets.snow.map,
+      normalMap: this.assets.snow.normalMap,
+      roughness: 0.72,
+    });
+
+    const stoneMat = new THREE.MeshStandardMaterial({
+      map: this.assets.rock.map,
+      normalMap: this.assets.rock.normalMap,
+      roughness: 0.9,
+    });
+
+    const smokeTex = makeSoftParticleTexture();
+
+    for (const spec of FEATURES.chalets) {
+      const g = new THREE.Group();
+      const s = spec.scale;
+
+      // Deep stone plinth sunk 4m into mountainside (zero hovering!)
+      const base = new THREE.Mesh(new THREE.BoxGeometry(10.8, 5.2, 8.6), stoneMat);
+      base.position.y = -1.6;
+      base.castShadow = true;
+      base.receiveShadow = true;
+      g.add(base);
+
+      // Timber chalet body with glowing windows
+      const body = new THREE.Mesh(new THREE.BoxGeometry(10.2, 6.4, 8.0), wallMat);
+      body.position.y = 4.2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      g.add(body);
+
+      // Wide overhanging Swiss gable timber roof + thick snow pillow blanket
+      for (const side of [-1, 1]) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.38, 6.0), woodMat);
+        panel.position.set(0, 8.45, side * 2.55);
+        panel.rotation.x = side * 0.44;
+        panel.castShadow = true;
+        g.add(panel);
+
+        const snowCap = new THREE.Mesh(new THREE.BoxGeometry(12.0, 0.52, 5.9), snowRoofMat);
+        snowCap.position.set(0, 8.82, side * 2.55);
+        snowCap.rotation.x = side * 0.44;
+        snowCap.receiveShadow = true;
+        g.add(snowCap);
+      }
+
+      // Stone chimney + gentle drifting smoke sprites
+      const chimney = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.8, 1.15), stoneMat);
+      chimney.position.set(-2.8, 9.8, -1.2);
+      chimney.castShadow = true;
+      g.add(chimney);
+
+      for (let p = 0; p < 5; p++) {
+        const sp = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: smokeTex, color: 0xeef3f9, transparent: true, opacity: 0.42, depthWrite: false })
+        );
+        sp.scale.setScalar(1.3 + p * 0.5);
+        sp.position.set(-2.8, 11.4 + p * 1.1, -1.2);
+        g.add(sp);
+        this.smokePuffs.push({ sp, phase: p * 1.3 + spec.s * 0.1, baseY: 11.4 });
+      }
+
+      const p = this.track.toWorld(spec.s, spec.d, 0);
+      g.position.copy(p);
+      g.rotation.y = -this.track.getHeading(spec.s) + spec.rot + (spec.d > 0 ? -Math.PI * 0.45 : Math.PI * 0.45);
+      g.scale.setScalar(s);
+      this.group.add(g);
+    }
+  }
+
+  /**
+   * High-visibility alpine slalom edge markers flanking the safe carve corridor.
+   */
+  _buildCourseFlags() {
+    const poleGeo = new THREE.CylinderGeometry(0.06, 0.07, 2.3, 6);
+    const poleMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
+    const blueMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.45 });
+
+    for (let s = 35; s < COURSE.length - 55; s += 42) {
+      const hw = this.track.getHalfWidth(s) - 2.2;
+      for (const side of [-1, 1]) {
+        const p = this.track.toWorld(s, side * hw, -0.15);
+        const pole = new THREE.Mesh(poleGeo, side > 0 ? poleMat : blueMat);
+        pole.position.set(p.x, p.y + 1.0, p.z);
+        pole.rotation.z = side * -0.06;
+        pole.castShadow = true;
+        this.group.add(pole);
+      }
+    }
+  }
+
+  /**
+   * Moving Swiss Alpine Cable-Car Gondola spanning high overhead across the valley.
+   */
+  _buildGondola() {
+    const pylonMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.72 });
+    const cableMat = new THREE.LineBasicMaterial({ color: 0x1e293b });
+    const cabinMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.28, metalness: 0.35, envMapIntensity: 1.2 });
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.08, metalness: 0.85, envMapIntensity: 1.8 });
+
+    const sA = 190, sB = 690;
+    const pA = this.track.toWorld(sA, 32, 0);
+    const pB = this.track.toWorld(sB, -28, 0);
+    const topA = pA.clone().add(new THREE.Vector3(0, 32, 0));
+    const topB = pB.clone().add(new THREE.Vector3(0, 34, 0));
+
+    for (const [base, top] of [[pA, topA], [pB, topB]]) {
+      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.05, top.y - base.y + 5, 8), pylonMat);
+      mast.position.set(base.x, (base.y + top.y) * 0.5 - 2.5, base.z);
+      mast.castShadow = true;
+      this.group.add(mast);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.75, 0.8), pylonMat);
+      arm.position.copy(top);
+      this.group.add(arm);
+    }
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([topA, topB]);
+    this.group.add(new THREE.Line(lineGeo, cableMat));
+
+    for (let i = 0; i < 2; i++) {
+      const cab = new THREE.Group();
+      const hanger = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.4, 6), pylonMat);
+      hanger.position.y = -1.2;
+      const body = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.1, 2.2), cabinMat);
+      body.position.y = -3.3;
+      const win = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.95, 2.28), glassMat);
+      win.position.y = -3.0;
+      cab.add(hanger, body, win);
+      this.group.add(cab);
+      this.gondolas.push({ cab, pA: topA, pB: topB, offset: i * 0.5 });
+    }
+  }
+
+  /**
+   * Subtle golden-hour drifting snow crystals following camera area.
+   */
+  _buildSnowfall() {
+    const count = 420;
+    const pos = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3]     = (Math.random() - 0.5) * 90;
+      pos[i * 3 + 1] = (Math.random() - 0.2) * 34;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 90;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const mat = new THREE.PointsMaterial({
+      map: makeSoftParticleTexture(),
+      size: 0.42,
+      color: 0xfff8eb,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    this.snowfall = new THREE.Points(geo, mat);
+    this.snowInitialized = false;
+    this.group.add(this.snowfall);
+  }
+
+  update(dt, t, focusPos) {
+    // Gondola travel back and forth along overhead cable
+    for (const g of this.gondolas) {
+      const u = (Math.sin(t * 0.09 + g.offset * Math.PI * 2) * 0.5 + 0.5);
+      g.cab.position.lerpVectors(g.pA, g.pB, u);
+      g.cab.position.y -= Math.sin(u * Math.PI) * 3.8; // Natural catenary sag
+    }
+
+    // Chimney smoke drift
+    for (const sm of this.smokePuffs) {
+      const p = ((t * 0.5 + sm.phase) % 5) / 5;
+      sm.sp.position.y = sm.baseY + p * 6.5;
+      sm.sp.position.x = -2.8 + p * 2.6;
+      sm.sp.material.opacity = (1 - p) * 0.45;
+      sm.sp.scale.setScalar(1.2 + p * 2.2);
+    }
+
+    // Snowfall recycled gently around rider / camera focus
+    if (this.snowfall && focusPos) {
+      const attr = this.snowfall.geometry.attributes.position;
+      if (!this.snowInitialized) {
+        this.snowInitialized = true;
+        for (let i = 0; i < attr.count; i++) {
+          attr.setXYZ(
+            i,
+            focusPos.x + (Math.random() - 0.5) * 90,
+            focusPos.y - 4 + Math.random() * 30,
+            focusPos.z + (Math.random() - 0.5) * 90
+          );
+        }
+        attr.needsUpdate = true;
+      }
+      for (let i = 0; i < attr.count; i++) {
+        let x = attr.getX(i) + dt * 1.4;
+        let y = attr.getY(i) - dt * 2.8;
+        let z = attr.getZ(i) + dt * 0.6;
+        if (y < focusPos.y - 6) y = focusPos.y + 26;
+        if (x > focusPos.x + 45) x -= 90;
+        if (x < focusPos.x - 45) x += 90;
+        if (z > focusPos.z + 45) z -= 90;
+        if (z < focusPos.z - 45) z += 90;
+        attr.setXYZ(i, x, y, z);
+      }
+      attr.needsUpdate = true;
+    }
+  }
+}
+
+// ==========================================================================
+// MODULE: audio.js
+// ==========================================================================
+class AlpineAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+    this.carveGain = null;
+    this.windGain = null;
+    this.carveFilter = null;
+    this.windFilter = null;
+    this.ready = false;
+  }
+
+  unlock() {
+    if (this.ready || !this.enabled) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+
+      const bufLen = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) data[i] = Math.random() * 2 - 1;
+
+      const carveSrc = this.ctx.createBufferSource();
+      carveSrc.buffer = noiseBuf;
+      carveSrc.loop = true;
+      this.carveFilter = this.ctx.createBiquadFilter();
+      this.carveFilter.type = 'bandpass';
+      this.carveFilter.frequency.value = 900;
+      this.carveFilter.Q.value = 0.8;
+      this.carveGain = this.ctx.createGain();
+      this.carveGain.gain.value = 0.0;
+      carveSrc.connect(this.carveFilter).connect(this.carveGain).connect(this.ctx.destination);
+      carveSrc.start();
+
+      const windSrc = this.ctx.createBufferSource();
+      windSrc.buffer = noiseBuf;
+      windSrc.loop = true;
+      this.windFilter = this.ctx.createBiquadFilter();
+      this.windFilter.type = 'lowpass';
+      this.windFilter.frequency.value = 340;
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.0;
+      windSrc.connect(this.windFilter).connect(this.windGain).connect(this.ctx.destination);
+      windSrc.start();
+
+      this.ready = true;
+    } catch {
+      this.ready = false;
+    }
+  }
+
+  setEnabled(on) {
+    this.enabled = on;
+    if (!on && this.ready) {
+      this.carveGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+      this.windGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+    }
+  }
+
+  update(speedRatio, carveAmt, grounded) {
+    if (!this.ready || !this.enabled) return;
+    const t = this.ctx.currentTime;
+    const windTarget = Math.min(0.11, 0.015 + speedRatio * 0.085);
+    const carveTarget = grounded ? Math.min(0.12, speedRatio * (0.04 + Math.abs(carveAmt) * 0.09)) : 0;
+    this.windGain.gain.setTargetAtTime(windTarget, t, 0.08);
+    this.windFilter.frequency.setTargetAtTime(240 + speedRatio * 560, t, 0.1);
+    this.carveGain.gain.setTargetAtTime(carveTarget, t, 0.06);
+    this.carveFilter.frequency.setTargetAtTime(700 + Math.abs(carveAmt) * 1400, t, 0.06);
+  }
+
+  tone(freq, dur = 0.16, type = 'triangle', vol = 0.12, slide = 1.0) {
+    if (!this.ready || !this.enabled) return;
+    try {
+      const t = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      if (slide !== 1.0) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * slide), t + dur);
+      gain.gain.setValueAtTime(vol, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(gain).connect(this.ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur + 0.02);
+    } catch {}
+  }
+
+  playJump()   { this.tone(180, 0.14, 'sine', 0.14, 1.85); }
+  playLand()   { this.tone(95, 0.16, 'triangle', 0.2, 0.45); }
+  playGrab()   { this.tone(520, 0.18, 'sine', 0.09, 1.4); }
+  playTrick()  { this.tone(660, 0.22, 'triangle', 0.11, 1.5); }
+  playCrash()  { this.tone(120, 0.34, 'sawtooth', 0.18, 0.32); }
+  playGrind()  { this.tone(980, 0.09, 'square', 0.035, 1.15); }
+  playFinish() {
+    [523, 659, 784, 1047].forEach((f, i) =>
+      setTimeout(() => this.tone(f, 0.3, 'triangle', 0.12), i * 110)
+    );
+  }
+}
+
+// ==========================================================================
+// MODULE: controls.js
+// ==========================================================================
+class InputController {
+  constructor(canvas) {
+    this.canvas = canvas;
+    this.steer = 0;
+    this.targetSteer = 0;
+    this.jumpPressed = false;
+    this.grabHeld = false;
+    this.flipPressed = false;
+
+    this.joyId = null;
+    this.joyOrigin = { x: 0, y: 0 };
+    this.jumpIds = new Set();
+    this.grabIds = new Set();
+    this.flipIds = new Set();
+    this.keys = new Set();
+
+    // Orbit camera state (natural left-to-right touch rotation)
+    this.orbitYaw = 0.55;
+    this.orbitPitch = 0.24;
+    this.orbitDist = 7.2;
+    this.dragPointers = new Map();
+    this.lastPinchDist = null;
+    this.orbitEnabled = false;
+
+    this.joyZone = document.getElementById('joystick-zone');
+    this.joyKnob = document.getElementById('joystick-knob');
+    this.btnJump = document.getElementById('btn-jump');
+    this.btnGrab = document.getElementById('btn-grab');
+    this.btnFlip = document.getElementById('btn-flip');
+
+    this._bindJoystick();
+    this._bindButton(this.btnJump, this.jumpIds, () => { this.jumpPressed = true; });
+    this._bindButton(this.btnGrab, this.grabIds, () => { this.grabHeld = true; }, () => { this.grabHeld = this.grabIds.size > 0 || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight'); });
+    this._bindButton(this.btnFlip, this.flipIds, () => { this.flipPressed = true; });
+    this._bindKeyboard();
+    this._bindOrbitGestures();
+  }
+
+  _bindJoystick() {
+    if (!this.joyZone) return;
+    const maxR = 36;
+
+    const move = (clientX, clientY) => {
+      let dx = clientX - this.joyOrigin.x;
+      let dy = clientY - this.joyOrigin.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > maxR) {
+        dx = (dx / dist) * maxR;
+        dy = (dy / dist) * maxR;
+      }
+      this.targetSteer = Math.max(-1, Math.min(1, dx / maxR));
+      if (this.joyKnob) {
+        this.joyKnob.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      }
+    };
+
+    const end = () => {
+      this.joyId = null;
+      this.targetSteer = 0;
+      if (this.joyKnob) this.joyKnob.style.transform = 'translate(0px, 0px)';
+    };
+
+    this.joyZone.addEventListener('pointerdown', (e) => {
+      this.joyId = e.pointerId;
+      try { this.joyZone.setPointerCapture(e.pointerId); } catch {}
+      const rect = this.joyZone.getBoundingClientRect();
+      this.joyOrigin.x = rect.left + rect.width * 0.5;
+      this.joyOrigin.y = rect.top + rect.height * 0.5;
+      move(e.clientX, e.clientY);
+    });
+
+    this.joyZone.addEventListener('pointermove', (e) => {
+      if (e.pointerId === this.joyId) move(e.clientX, e.clientY);
+    });
+    this.joyZone.addEventListener('pointerup', (e) => { if (e.pointerId === this.joyId) end(); });
+    this.joyZone.addEventListener('pointercancel', (e) => { if (e.pointerId === this.joyId) end(); });
+  }
+
+  _bindButton(el, idSet, onDown, onUp) {
+    if (!el) return;
+    const press = (id) => {
+      idSet.add(id);
+      el.classList.add('active');
+      if (navigator.vibrate) try { navigator.vibrate(14); } catch {}
+      if (onDown) onDown();
+    };
+    const release = (id) => {
+      idSet.delete(id);
+      if (idSet.size === 0) el.classList.remove('active');
+      if (onUp) onUp();
+    };
+
+    el.addEventListener('pointerdown', (e) => {
+      try { el.setPointerCapture(e.pointerId); } catch {}
+      press(e.pointerId);
+    });
+    el.addEventListener('pointerup', (e) => release(e.pointerId));
+    el.addEventListener('pointercancel', (e) => release(e.pointerId));
+    el.addEventListener('pointerleave', (e) => { if (!e.buttons) release(e.pointerId); });
+  }
+
+  _bindKeyboard() {
+    window.addEventListener('keydown', (e) => {
+      if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'].includes(e.code)) {
+        e.preventDefault();
+      }
+      this.keys.add(e.code);
+      if (e.code === 'Space' && !e.repeat) this.jumpPressed = true;
+      if (e.code === 'KeyE' && !e.repeat) this.flipPressed = true;
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') this.grabHeld = true;
+      if (this.onShortcut) this.onShortcut(e.code, e.repeat);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        this.grabHeld = this.grabIds.size > 0 || this.keys.has('ShiftLeft') || this.keys.has('ShiftRight');
+      }
+    });
+  }
+
+  _bindOrbitGestures() {
+    this.canvas.addEventListener('pointerdown', (e) => {
+      if (!this.orbitEnabled) return;
+      try { this.canvas.setPointerCapture(e.pointerId); } catch {}
+      this.dragPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+
+    this.canvas.addEventListener('pointermove', (e) => {
+      if (!this.orbitEnabled || !this.dragPointers.has(e.pointerId)) return;
+      const prev = this.dragPointers.get(e.pointerId);
+      const dx = e.clientX - prev.x;
+      const dy = e.clientY - prev.y;
+      this.dragPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (this.dragPointers.size === 1) {
+        // Natural left-to-right touch rotation alignment
+        this.orbitYaw -= dx * 0.0072;
+        this.orbitPitch = Math.max(-0.08, Math.min(1.15, this.orbitPitch + dy * 0.006));
+      } else if (this.dragPointers.size === 2) {
+        const pts = Array.from(this.dragPointers.values());
+        const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (this.lastPinchDist !== null) {
+          this.orbitDist = Math.max(2.6, Math.min(62, this.orbitDist - (d - this.lastPinchDist) * 0.06));
+        }
+        this.lastPinchDist = d;
+      }
+    });
+
+    const endPtr = (e) => {
+      this.dragPointers.delete(e.pointerId);
+      if (this.dragPointers.size < 2) this.lastPinchDist = null;
+    };
+    this.canvas.addEventListener('pointerup', endPtr);
+    this.canvas.addEventListener('pointercancel', endPtr);
+
+    this.canvas.addEventListener('wheel', (e) => {
+      if (!this.orbitEnabled) return;
+      e.preventDefault();
+      this.orbitDist = Math.max(2.6, Math.min(62, this.orbitDist + e.deltaY * 0.014));
+    }, { passive: false });
+  }
+
+  sample(dt) {
+    let keySteer = 0;
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) keySteer -= 1;
+    if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) keySteer += 1;
+    const goal = keySteer !== 0 ? keySteer : this.targetSteer;
+    this.steer += (goal - this.steer) * Math.min(1, dt * 14);
+    const out = {
+      steer: this.steer,
+      jump: this.jumpPressed,
+      grab: this.grabHeld,
+      flip: this.flipPressed,
+    };
+    this.jumpPressed = false;
+    this.flipPressed = false;
+    return out;
+  }
+}
+
+// ==========================================================================
+// MODULE: main.js
+// ==========================================================================
+const BEST_KEY = 'swiss_alps_freeride_best_v4_2';
+
+function readBest() {
+  try { return parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0; } catch { return 0; }
+}
+function saveBest(val) {
+  try { localStorage.setItem(BEST_KEY, String(Math.floor(val))); } catch {}
+}
+
+class SwissAlpsApp {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.quality = 'ultra';
+    this.mode = 'loading'; // loading | start | play | scout | menu | finish
+    this.scoutTargetKey = 'rider';
+    this.bestScore = readBest();
+
+    this.audio = new AlpineAudio();
+    this.input = new InputController(this.canvas);
+    this.input.onShortcut = (code, repeat) => {
+      if (repeat) return;
+      if (code === 'KeyC') this.toggleScout();
+      if (code === 'KeyR' && this.mode === 'play') this.startRun();
+      if (code === 'KeyM') this.toggleAudio();
+      if (code === 'Escape' && (this.mode === 'menu' || this.mode === 'scout')) this.resumePlay();
+    };
+
+    this.state = this._freshRunState();
+    this.elapsed = 0;
+    this.lastTime = performance.now();
+    this.fpsAccum = 0;
+    this.fpsFrames = 0;
+    this.toastTimer = 0;
+
+    this._initRenderer();
+    this._bindUI();
+    this._boot();
+  }
+
+  _freshRunState() {
+    return {
+      s: 26,
+      d: 0,
+      y: 0,
+      vs: 17.5,
+      vd: 0,
+      vy: 0,
+      grounded: true,
+      coyote: 0,
+      jumpBuf: 0,
+      score: 0,
+      maxSpeedKmh: 0,
+      time: 0,
+      grabTimer: 0,
+      grabType: null,
+      grabScored: false,
+      flipSpin: 0,
+      flipActive: false,
+      trickPitch: 0,
+      trickYaw: 0,
+      wipeout: 0,
+      grinding: false,
+    };
+  }
+
+  _initRenderer() {
+    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    this.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.04;
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+
+    this.scene = new THREE.Scene();
+    this.scene.fog = new THREE.FogExp2(PALETTE.fog, 0.00145);
+
+    this.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2900);
+    this._updateFOV();
+
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      this.camera.aspect = w / h;
+      this._updateFOV();
+      this.camera.updateProjectionMatrix();
+      this.renderer.setSize(w, h, false);
+    });
+  }
+
+  _updateFOV() {
+    const portrait = window.innerHeight > window.innerWidth;
+    this.camera.fov = portrait ? 72 : 58;
+  }
+
+  _bindUI() {
+    const $ = (id) => document.getElementById(id);
+    this.ui = {
+      loading: $('loading-overlay'),
+      loadBar: $('load-bar'),
+      loadStatus: $('load-status'),
+      start: $('start-overlay'),
+      startAssetPill: $('start-asset-pill'),
+      startBest: $('start-best'),
+      hudTop: $('hud-top'),
+      hudScore: $('hud-score'),
+      hudSpeed: $('hud-speed'),
+      hudDist: $('hud-dist'),
+      hudFps: $('hud-fps'),
+      progressWrap: $('course-progress'),
+      progressFill: $('course-progress-fill'),
+      toast: $('trick-toast'),
+      trickName: $('trick-name'),
+      trickPts: $('trick-pts'),
+      touch: $('touch-controls'),
+      scoutBar: $('scout-bar'),
+      menu: $('menu-overlay'),
+      assetCount: $('menu-asset-count'),
+      assetList: $('asset-status-list'),
+      selQuality: $('sel-quality'),
+      selCamera: $('sel-camera'),
+      selAudio: $('sel-audio'),
+      result: $('result-overlay'),
+      resBadge: $('result-badge'),
+      resTitle: $('result-title'),
+      resScore: $('res-score'),
+      resBest: $('res-best'),
+      resSpeed: $('res-speed'),
+      resTime: $('res-time'),
+      terms: $('terms-overlay'),
+    };
+
+    $('btn-play').addEventListener('click', () => { this.audio.unlock(); this.startRun(); });
+    $('btn-scout-start').addEventListener('click', () => { this.audio.unlock(); this.enterScout('rider'); });
+    $('btn-menu').addEventListener('click', () => this.openMenu());
+    $('btn-menu-close').addEventListener('click', () => this.resumePlay());
+    $('btn-resume').addEventListener('click', () => this.resumePlay());
+    $('btn-restart').addEventListener('click', () => this.startRun());
+    $('btn-retry').addEventListener('click', () => this.startRun());
+    $('btn-res-scout').addEventListener('click', () => this.enterScout('rider'));
+    $('btn-scout-exit').addEventListener('click', () => this.resumePlay());
+
+    $('btn-open-terms-start').addEventListener('click', () => this.ui.terms.classList.remove('hidden'));
+    $('btn-menu-terms').addEventListener('click', () => this.ui.terms.classList.remove('hidden'));
+    $('btn-terms-close').addEventListener('click', () => this.ui.terms.classList.add('hidden'));
+    $('btn-terms-ok').addEventListener('click', () => this.ui.terms.classList.add('hidden'));
+
+    this.ui.selQuality.addEventListener('change', (e) => this.applyQuality(e.target.value));
+    this.ui.selCamera.addEventListener('change', (e) => {
+      if (e.target.value === 'scout') this.enterScout(this.scoutTargetKey);
+      else this.resumePlay();
+    });
+    this.ui.selAudio.addEventListener('change', (e) => this.audio.setEnabled(e.target.value === 'on'));
+
+    document.querySelectorAll('.chip-btn[data-cam]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.chip-btn[data-cam]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.focusScoutPreset(btn.dataset.cam);
+      });
+    });
+  }
+
+  async _boot() {
+    this.ui.startBest.textContent = this.bestScore.toLocaleString();
+    const loaded = await loadAllAssets(this.renderer, (frac, label) => {
+      this.ui.loadBar.style.width = `${Math.round(15 + frac * 80)}%`;
+      this.ui.loadStatus.textContent = `Loading ${label}…`;
+    });
+
+    this.assets = loaded.assets;
+    this.ui.startAssetPill.textContent = loaded.realCount === loaded.total
+      ? `HD Assets: ${loaded.realCount}/${loaded.total} Loaded`
+      : `Preview Mode: ${loaded.realCount}/${loaded.total} HD`;
+    this.ui.assetCount.textContent = `${loaded.realCount}/${loaded.total}`;
+    this.ui.assetList.innerHTML = loaded.status.map(s =>
+      `<div class="asset-row"><span>${s.label} <small style="color:#94a3b8">(${s.path.replace('./','')})</small></span><span class="${s.ok ? 'asset-ok' : 'asset-fb'}">${s.ok ? 'HD OK' : 'FALLBACK'}</span></div>`
+    ).join('');
+
+    this._setupSkyAndLighting();
+    this.track = new AlpineTrack(this.assets);
+    this.scene.add(this.track.group);
+
+    this.obstacles = new ObstacleField(this.track, this.assets);
+    this.scene.add(this.obstacles.group);
+
+    this.scenery = new AlpineScenery(this.track, this.assets);
+    this.scene.add(this.scenery.group);
+
+    this.rider = new AlpineRider(this.assets);
+    this.scene.add(this.rider.root);
+
+    this._setupSprayParticles();
+    this._setupCarveTrail();
+
+    // Sync rider onto start pad cleanly before first render
+    this._syncRiderTransform();
+    this.ui.loadBar.style.width = '100%';
+    this.mode = 'start';
+    this.ui.loading.classList.add('hidden');
+    this.ui.start.classList.remove('hidden');
+
+    console.info(`[Swiss Alps Freeride ${VERSION}] Ready — HD Assets ${loaded.realCount}/${loaded.total}`);
+    requestAnimationFrame((now) => this._loop(now));
+  }
+
+  _setupSkyAndLighting() {
+    const skyTex = this.assets.sky.map;
+    // Generate true physical environment reflections (goggles, steel edges, snow glints)
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    pmrem.compileEquirectangularShader();
+    this.scene.environment = pmrem.fromEquirectangular(skyTex).texture;
+    pmrem.dispose();
+
+    // Large sky sphere aligned so panorama sun (~u=0.35) casts golden rim-light down the bowl
+    const skyGeo = new THREE.SphereGeometry(2200, 56, 28);
+    const skyMat = new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, fog: false });
+    this.skyDome = new THREE.Mesh(skyGeo, skyMat);
+    this.skyDome.rotation.y = Math.PI * 1.08;
+    this.scene.add(this.skyDome);
+
+    // Crisp alpine hemisphere + golden-hour sun key light
+    const hemi = new THREE.HemisphereLight(PALETTE.ambientSky, PALETTE.ambientGround, 0.92);
+    this.scene.add(hemi);
+
+    this.sun = new THREE.DirectionalLight(PALETTE.sun, 2.35);
+    this.sun.castShadow = true;
+    this.sun.shadow.mapSize.set(2048, 2048);
+    this.sun.shadow.camera.near = 2;
+    this.sun.shadow.camera.far = 220;
+    const d = 52;
+    this.sun.shadow.camera.left = -d;
+    this.sun.shadow.camera.right = d;
+    this.sun.shadow.camera.top = d;
+    this.sun.shadow.camera.bottom = -d;
+    this.sun.shadow.bias = -0.0005;
+    this.sun.shadow.normalBias = 0.04;
+    this.scene.add(this.sun);
+    this.scene.add(this.sun.target);
+
+    // Cool sky fill rim from opposite ridge so shadows read rich slate-blue, not muddy black
+    const fill = new THREE.DirectionalLight(0x88b8f0, 0.65);
+    fill.position.set(60, 45, 50);
+    this.scene.add(fill);
+  }
+
+  _setupSprayParticles() {
+    this.sprayCount = 96;
+    this.sprayPos = new Float32Array(this.sprayCount * 3);
+    this.sprayVel = Array.from({ length: this.sprayCount }, () => new THREE.Vector3());
+    this.sprayLife = new Float32Array(this.sprayCount);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.sprayPos, 3));
+    const mat = new THREE.PointsMaterial({
+      map: makeSoftParticleTexture(),
+      size: 1.15,
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+    });
+    this.spray = new THREE.Points(geo, mat);
+    this.spray.frustumCulled = false;
+    this.scene.add(this.spray);
+    this.sprayIdx = 0;
+  }
+
+  _spawnSpray(pos, count, spread) {
+    for (let i = 0; i < count; i++) {
+      const k = this.sprayIdx % this.sprayCount;
+      this.sprayIdx++;
+      this.sprayPos[k * 3]     = pos.x + (Math.random() - 0.5) * 0.6;
+      this.sprayPos[k * 3 + 1] = pos.y + 0.15;
+      this.sprayPos[k * 3 + 2] = pos.z + (Math.random() - 0.5) * 0.6;
+      this.sprayVel[k].set(
+        (Math.random() - 0.5) * spread,
+        1.4 + Math.random() * 2.8,
+        (Math.random() - 0.5) * spread
+      );
+      this.sprayLife[k] = 0.45 + Math.random() * 0.45;
+    }
+  }
+
+  _setupCarveTrail() {
+    this.trailLen = 70;
+    this.trailPos = new Float32Array(this.trailLen * 2 * 3);
+    const idx = [];
+    for (let i = 0; i < this.trailLen - 1; i++) {
+      const a = i * 2;
+      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(this.trailPos, 3));
+    geo.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xc2d7ee,
+      transparent: true,
+      opacity: 0.55,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    this.trailMesh = new THREE.Mesh(geo, mat);
+    this.trailMesh.frustumCulled = false;
+    this.scene.add(this.trailMesh);
+    this.trailHistory = [];
+  }
+
+  _updateTrail(pos, heading, active) {
+    if (active) {
+      const rx = Math.cos(heading) * 0.24;
+      const rz = Math.sin(heading) * 0.24;
+      this.trailHistory.unshift({ l: new THREE.Vector3(pos.x - rx, pos.y + 0.05, pos.z - rz), r: new THREE.Vector3(pos.x + rx, pos.y + 0.05, pos.z + rz) });
+      if (this.trailHistory.length > this.trailLen) this.trailHistory.pop();
+    }
+    const last = this.trailHistory[this.trailHistory.length - 1];
+    for (let i = 0; i < this.trailLen; i++) {
+      const pair = this.trailHistory[i] || last;
+      if (!pair) break;
+      const k = i * 6;
+      this.trailPos[k]     = pair.l.x;
+      this.trailPos[k + 1] = pair.l.y;
+      this.trailPos[k + 2] = pair.l.z;
+      this.trailPos[k + 3] = pair.r.x;
+      this.trailPos[k + 4] = pair.r.y;
+      this.trailPos[k + 5] = pair.r.z;
+    }
+    this.trailMesh.geometry.attributes.position.needsUpdate = true;
+  }
+
+  applyQuality(mode) {
+    this.quality = mode;
+    if (mode === 'balanced') {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.4));
+      this.sun.shadow.mapSize.set(1024, 1024);
+    } else {
+      this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.0));
+      this.sun.shadow.mapSize.set(2048, 2048);
+    }
+    this.sun.shadow.map?.dispose();
+    this.sun.shadow.map = null;
+  }
+
+  toggleAudio() {
+    const next = !this.audio.enabled;
+    this.audio.setEnabled(next);
+    this.ui.selAudio.value = next ? 'on' : 'off';
+  }
+
+  showToast(name, pts = '') {
+    this.ui.trickName.textContent = name;
+    this.ui.trickPts.textContent = pts;
+    this.ui.toast.classList.remove('hidden');
+    this.toastTimer = 1.45;
+  }
+
+  startRun() {
+    this.state = this._freshRunState();
+    this.state.y = this.track.sampleHeight(this.state.s, this.state.d);
+    this.trailHistory = [];
+    this.obstacles.barriers.forEach(b => { b.cleared = false; });
+    this.mode = 'play';
+    this.input.orbitEnabled = false;
+    this.ui.selCamera.value = 'chase';
+    this.ui.start.classList.add('hidden');
+    this.ui.menu.classList.add('hidden');
+    this.ui.result.classList.add('hidden');
+    this.ui.scoutBar.classList.add('hidden');
+    this.ui.hudTop.classList.remove('hidden');
+    this.ui.progressWrap.classList.remove('hidden');
+    this.ui.touch.classList.remove('hidden');
+  }
+
+  openMenu() {
+    if (this.mode === 'play' || this.mode === 'scout') this.prevMode = this.mode;
+    this.mode = 'menu';
+    this.ui.menu.classList.remove('hidden');
+    this.ui.touch.classList.add('hidden');
+  }
+
+  resumePlay() {
+    this.mode = 'play';
+    this.input.orbitEnabled = false;
+    this.ui.selCamera.value = 'chase';
+    this.ui.menu.classList.add('hidden');
+    this.ui.scoutBar.classList.add('hidden');
+    this.ui.start.classList.add('hidden');
+    this.ui.hudTop.classList.remove('hidden');
+    this.ui.progressWrap.classList.remove('hidden');
+    this.ui.touch.classList.remove('hidden');
+  }
+
+  toggleScout() {
+    if (this.mode === 'scout') this.resumePlay();
+    else this.enterScout(this.scoutTargetKey);
+  }
+
+  enterScout(preset = 'rider') {
+    this.mode = 'scout';
+    this.input.orbitEnabled = true;
+    this.ui.selCamera.value = 'scout';
+    this.ui.start.classList.add('hidden');
+    this.ui.menu.classList.add('hidden');
+    this.ui.result.classList.add('hidden');
+    this.ui.touch.classList.add('hidden');
+    this.ui.hudTop.classList.remove('hidden');
+    this.ui.scoutBar.classList.remove('hidden');
+    this.focusScoutPreset(preset);
+  }
+
+  focusScoutPreset(key) {
+    this.scoutTargetKey = key;
+    document.querySelectorAll('.chip-btn[data-cam]').forEach(b => b.classList.toggle('active', b.dataset.cam === key));
+    if (key === 'rider') {
+      this.input.orbitDist = 5.4;
+      this.input.orbitYaw = 0.65;
+      this.input.orbitPitch = 0.22;
+    } else if (key === 'ramp') {
+      this.input.orbitDist = 18.0;
+      this.input.orbitYaw = 0.8;
+      this.input.orbitPitch = 0.28;
+    } else if (key === 'barrier') {
+      this.input.orbitDist = 10.5;
+      this.input.orbitYaw = 0.35;
+      this.input.orbitPitch = 0.24;
+    } else if (key === 'boulder') {
+      this.input.orbitDist = 11.5;
+      this.input.orbitYaw = -0.65;
+      this.input.orbitPitch = 0.26;
+    } else if (key === 'chalet') {
+      this.input.orbitDist = 26.0;
+      this.input.orbitYaw = 0.55;
+      this.input.orbitPitch = 0.24;
+    } else if (key === 'vista') {
+      this.input.orbitDist = 58.0;
+      this.input.orbitYaw = 0.15;
+      this.input.orbitPitch = 0.35;
+    }
+  }
+
+  _getScoutTargetPos() {
+    if (this.scoutTargetKey === 'ramp') return this.track.toWorld(FEATURES.ramps[0].s, FEATURES.ramps[0].d, 1.5);
+    if (this.scoutTargetKey === 'barrier') return this.track.toWorld(FEATURES.barriers[0].s, FEATURES.barriers[0].d, 1.2);
+    if (this.scoutTargetKey === 'boulder') return this.track.toWorld(FEATURES.boulders[0].s, FEATURES.boulders[0].d, 1.6);
+    if (this.scoutTargetKey === 'chalet') return this.track.toWorld(FEATURES.chalets[0].s, FEATURES.chalets[0].d, 4.5);
+    if (this.scoutTargetKey === 'vista') return this.track.toWorld(200, 0, 10);
+    return this.rider.root.position.clone().add(new THREE.Vector3(0, 1.05, 0));
+  }
+
+  _stepPhysics(dt, inp) {
+    const st = this.state;
+    st.time += dt;
+
+    if (st.wipeout > 0) {
+      st.wipeout = Math.max(0, st.wipeout - dt);
+      st.vs = Math.max(7, st.vs * (1 - dt * 1.4));
+    }
+
+    const hw = this.track.getHalfWidth(st.s) - 1.4;
+    const tucking = st.grounded && inp.grab && st.wipeout <= 0;
+
+    // Speed dynamics
+    const targetSpeed = PHYSICS.baseMaxSpeed * (tucking ? PHYSICS.tuckBonus : 1.0) * (1 - Math.abs(inp.steer) * 0.16);
+    st.vs += (targetSpeed - st.vs) * Math.min(1, dt * (tucking ? 1.5 : 0.72));
+    st.vs = Math.max(11, Math.min(54, st.vs));
+
+    // Carve steering
+    if (st.grounded && st.wipeout <= 0) {
+      st.vd += inp.steer * PHYSICS.steerForce * dt;
+      st.vd *= Math.exp(-PHYSICS.lateralDrag * dt);
+    } else {
+      st.vd += inp.steer * 9.5 * dt;
+      st.vd *= Math.exp(-1.1 * dt);
+    }
+
+    st.s += st.vs * dt;
+    st.d += st.vd * dt;
+
+    // Soft snow wall bounce if riding outside edge
+    if (Math.abs(st.d) > hw) {
+      st.d = Math.sign(st.d) * hw;
+      st.vd *= -0.35;
+      st.vs *= 0.92;
+    }
+
+    // Track floor elevation (+ ramp / rail elevation override)
+    let groundY = this.track.sampleHeight(st.s, st.d);
+    st.grinding = false;
+
+    for (const r of FEATURES.ramps) {
+      if (Math.abs(st.d - r.d) < r.width * 0.5 && Math.abs(st.s - r.s) < r.length * 0.5) {
+        const u = (st.s - (r.s - r.length * 0.5)) / r.length; // 0 entry -> 1 lip
+        const rampY = this.track.sampleHeight(r.s, r.d) + Math.pow(Math.max(0, u), 1.65) * r.height;
+        if (rampY >= groundY) groundY = rampY;
+        if (u > 0.88 && st.grounded && st.vy < PHYSICS.rampBoostVel * 0.7) {
+          st.vy = PHYSICS.rampBoostVel;
+          st.grounded = false;
+          st.score += 180;
+          this.audio.playJump();
+          this.showToast('RAMP LAUNCH', '+180');
+        }
+      }
+    }
+
+    for (const rl of FEATURES.rails) {
+      if (Math.abs(st.d - rl.d) < rl.width * 0.85 && Math.abs(st.s - rl.s) < rl.length * 0.5) {
+        const railTop = this.track.sampleHeight(rl.s, rl.d) + rl.height + 0.08;
+        if (st.y >= railTop - 0.55 && st.vy <= 1.5) {
+          groundY = railTop;
+          st.grinding = true;
+          st.score += Math.round(240 * dt);
+          if (Math.random() < 0.25) this.audio.playGrind();
+        }
+      }
+    }
+
+    // Jump buffer + Coyote time
+    if (inp.jump) st.jumpBuf = PHYSICS.jumpBuffer;
+    else st.jumpBuf = Math.max(0, st.jumpBuf - dt);
+
+    if (st.grounded) st.coyote = PHYSICS.coyoteTime;
+    else st.coyote = Math.max(0, st.coyote - dt);
+
+    if (st.jumpBuf > 0 && st.coyote > 0 && st.wipeout <= 0) {
+      st.vy = PHYSICS.jumpVelocity;
+      st.grounded = false;
+      st.coyote = 0;
+      st.jumpBuf = 0;
+      this.audio.playJump();
+    }
+
+    // Vertical gravity & landing
+    if (!st.grounded || st.y > groundY + 0.08) {
+      st.vy -= PHYSICS.gravity * dt;
+      st.y += st.vy * dt;
+      if (st.y <= groundY) {
+        st.y = groundY;
+        st.grounded = true;
+        st.vy = 0;
+        if (st.grabType || st.flipActive) {
+          this.audio.playLand();
+        }
+        st.grabType = null;
+        st.grabTimer = 0;
+        st.grabScored = false;
+        st.flipActive = false;
+        st.trickPitch = 0;
+        st.trickYaw = 0;
+        this._spawnSpray(this.track.toWorld(st.s, st.d, 0), 12, 5.5);
+      }
+    } else {
+      st.y = groundY;
+      st.vy = 0;
+      st.grabType = null;
+      st.grabTimer = 0;
+      st.trickPitch = THREE.MathUtils.lerp(st.trickPitch, 0, Math.min(1, dt * 12));
+      st.trickYaw = THREE.MathUtils.lerp(st.trickYaw, 0, Math.min(1, dt * 12));
+    }
+
+    // Mid-air GRAB & FLIP Tricks
+    if (!st.grounded && st.wipeout <= 0) {
+      if (inp.grab) {
+        st.grabTimer = Math.max(st.grabTimer, PHYSICS.minGrabLatch);
+        if (!st.grabType) {
+          st.grabType = inp.steer < -0.25 ? 'MELON' : 'INDY';
+          this.audio.playGrab();
+          this.showToast(`${st.grabType} GRAB`, '+150');
+          st.score += 150;
+        }
+      } else if (st.grabTimer > 0) {
+        st.grabTimer = Math.max(0, st.grabTimer - dt);
+        if (st.grabTimer === 0) st.grabType = null;
+      }
+
+      if (inp.flip && !st.flipActive) {
+        st.flipActive = true;
+        const isRodeo = st.grabType !== null;
+        const bonus = isRodeo ? 420 : 280;
+        st.score += bonus;
+        this.audio.playTrick();
+        this.showToast(isRodeo ? 'RODEO GRAB!' : 'BACKFLIP!', `+${bonus}`);
+      }
+      if (st.flipActive) {
+        st.trickPitch -= dt * Math.PI * 3.1;
+        if (st.grabType) st.trickYaw += dt * 2.4;
+      }
+    } else if (inp.flip && st.wipeout <= 0) {
+      // On-snow Butter Spin
+      st.trickYaw += Math.PI * 0.9;
+      st.score += 120;
+      this.audio.playTrick();
+      this.showToast('BUTTER SPIN', '+120');
+    }
+
+    // Collision: Hazard Safety Barriers (jump over for BARRIER CLEAR bonus!)
+    for (const b of this.obstacles.barriers) {
+      const ds = st.s - b.s;
+      const dd = Math.abs(st.d - b.d);
+      const baseH = this.track.sampleHeight(b.s, b.d);
+      if (Math.abs(ds) < 1.35 && dd < b.width * 0.5 + 0.55) {
+        if (st.y > baseH + b.height + 0.15) {
+          if (!b.cleared) {
+            b.cleared = true;
+            st.score += 250;
+            this.showToast('BARRIER CLEAR!', '+250');
+            this.audio.playTrick();
+          }
+        } else if (st.wipeout <= 0) {
+          st.wipeout = 0.85;
+          st.vs *= 0.45;
+          st.vd += (st.d >= b.d ? 1 : -1) * 7.5;
+          this.audio.playCrash();
+          this.showToast('BARRIER HIT!', 'CAREFUL');
+          this._spawnSpray(this.track.toWorld(st.s, st.d, 0.5), 18, 7);
+        }
+      }
+    }
+
+    // Collision: Solid Fractured Granite Boulders
+    for (const rk of this.obstacles.boulders) {
+      const ds = st.s - rk.s;
+      const dd = st.d - rk.d;
+      const dist = Math.hypot(ds, dd);
+      const hitR = rk.radius * 0.88 + 0.65;
+      if (dist < hitR && st.y < this.track.sampleHeight(rk.s, rk.d) + rk.radius * 1.15) {
+        const pushD = dd === 0 ? 1 : Math.sign(dd);
+        st.d = rk.d + pushD * (hitR + 0.2);
+        st.vd = pushD * 8.5;
+        st.vs *= 0.58;
+        if (st.wipeout <= 0) {
+          st.wipeout = 0.75;
+          this.audio.playCrash();
+          this.showToast('GRANITE IMPACT!', 'CARVE WIDE');
+          this._spawnSpray(this.track.toWorld(st.s, st.d, 0.4), 16, 6.5);
+        }
+      }
+    }
+
+    // Carve powder spray + distance score
+    if (st.grounded && Math.abs(inp.steer) > 0.28 && st.vs > 16) {
+      this._spawnSpray(this.track.toWorld(st.s, st.d, 0), 2, 3.2);
+    }
+    st.score += Math.round(st.vs * dt * 1.4 * (tucking ? 1.35 : 1));
+    const kmh = Math.round(st.vs * 3.2);
+    if (kmh > st.maxSpeedKmh) st.maxSpeedKmh = kmh;
+
+    this.audio.update(st.vs / 52, inp.steer, st.grounded);
+
+    // Finish gate check
+    if (st.s >= COURSE.length - 48) {
+      this._finishRun();
+    }
+  }
+
+  _finishRun() {
+    this.mode = 'finish';
+    this.audio.playFinish();
+    if (this.state.score > this.bestScore) {
+      this.bestScore = this.state.score;
+      saveBest(this.bestScore);
+      this.ui.resBadge.textContent = 'NEW RECORD';
+    } else {
+      this.ui.resBadge.textContent = 'RUN COMPLETE';
+    }
+    this.ui.resTitle.textContent = 'SWISS ALPS FINISHED';
+    this.ui.resScore.textContent = this.state.score.toLocaleString();
+    this.ui.resBest.textContent = this.bestScore.toLocaleString();
+    this.ui.resSpeed.textContent = `${this.state.maxSpeedKmh} km/h`;
+    this.ui.resTime.textContent = `${this.state.time.toFixed(1)}s`;
+    this.ui.startBest.textContent = this.bestScore.toLocaleString();
+    this.ui.touch.classList.add('hidden');
+    this.ui.result.classList.remove('hidden');
+  }
+
+  _syncRiderTransform() {
+    const st = this.state;
+    const p = this.track.toWorld(st.s, st.d, 0);
+    this.rider.root.position.set(p.x, st.y || p.y, p.z);
+    const heading = this.track.getHeading(st.s);
+    this.rider.root.rotation.y = -heading - st.vd * 0.015;
+    this._updateTrail(this.rider.root.position, heading, st.grounded && this.mode === 'play');
+  }
+
+  _updateCamera(dt) {
+    if (this.mode === 'scout') {
+      const target = this._getScoutTargetPos();
+      const d = this.input.orbitDist;
+      const cp = Math.cos(this.input.orbitPitch);
+      const offset = new THREE.Vector3(
+        Math.sin(this.input.orbitYaw) * cp * d,
+        Math.sin(this.input.orbitPitch) * d + 0.6,
+        Math.cos(this.input.orbitYaw) * cp * d
+      );
+      const desired = target.clone().add(offset);
+      this.camera.position.lerp(desired, Math.min(1, dt * 8));
+      this.camera.lookAt(target);
+      return;
+    }
+
+    const st = this.state;
+    const h = this.track.getHeading(st.s);
+    const back = this.mode === 'start' ? 7.8 : 9.4;
+    const up = this.mode === 'start' ? 3.4 : 4.2;
+    const sideShift = this.mode === 'start' ? Math.sin(this.elapsed * 0.35) * 4.2 : 0;
+
+    const rPos = this.rider.root.position;
+    const desired = new THREE.Vector3(
+      rPos.x - Math.sin(h) * back + Math.cos(h) * sideShift,
+      Math.max(this.track.sampleHeight(Math.max(0, st.s - back), st.d) + 1.8, rPos.y + up),
+      rPos.z + Math.cos(h) * back + Math.sin(h) * sideShift
+    );
+    this.camera.position.lerp(desired, Math.min(1, dt * 6.8));
+
+    const lookAhead = this.track.toWorld(Math.min(COURSE.length, st.s + 16), st.d * 0.55, 1.8);
+    this.camera.lookAt(this.mode === 'start' ? rPos.clone().add(new THREE.Vector3(0, 1.3, 0)) : lookAhead);
+  }
+
+  _updateParticles(dt) {
+    for (let i = 0; i < this.sprayCount; i++) {
+      if (this.sprayLife[i] <= 0) continue;
+      this.sprayLife[i] -= dt;
+      this.sprayVel[i].y -= 6.5 * dt;
+      this.sprayPos[i * 3]     += this.sprayVel[i].x * dt;
+      this.sprayPos[i * 3 + 1] += this.sprayVel[i].y * dt;
+      this.sprayPos[i * 3 + 2] += this.sprayVel[i].z * dt;
+      if (this.sprayLife[i] <= 0) this.sprayPos[i * 3 + 1] = -9999;
+    }
+    this.spray.geometry.attributes.position.needsUpdate = true;
+  }
+
+  _loop(now) {
+    const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) * 0.001));
+    this.lastTime = now;
+    this.elapsed += dt;
+
+    // FPS counter
+    this.fpsAccum += dt;
+    this.fpsFrames++;
+    if (this.fpsAccum >= 0.45) {
+      this.ui.hudFps.textContent = `${Math.round(this.fpsFrames / this.fpsAccum)} FPS`;
+      this.fpsAccum = 0;
+      this.fpsFrames = 0;
+    }
+
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) this.ui.toast.classList.add('hidden');
+    }
+
+    const inp = this.input.sample(dt);
+    if (this.mode === 'play') {
+      this._stepPhysics(dt, inp);
+      this._syncRiderTransform();
+      this.ui.hudScore.textContent = this.state.score.toLocaleString();
+      this.ui.hudSpeed.innerHTML = `${Math.round(this.state.vs * 3.2)} <small>km/h</small>`;
+      this.ui.hudDist.innerHTML = `${Math.round(this.state.s)}<small>m</small>`;
+      this.ui.progressFill.style.width = `${Math.min(100, (this.state.s / (COURSE.length - 48)) * 100).toFixed(1)}%`;
+    }
+
+    // Rider animation
+    this.rider.updatePose(dt, this.elapsed, {
+      carve: this.mode === 'play' ? inp.steer : Math.sin(this.elapsed * 0.8) * 0.2,
+      speedRatio: this.mode === 'play' ? this.state.vs / 50 : 0.15,
+      grounded: this.state.grounded,
+      tucking: this.mode === 'play' && this.state.grounded && inp.grab,
+      grabType: this.state.grabType,
+      flipPitch: this.state.trickPitch,
+      spinYaw: this.state.trickYaw,
+      wipeoutTimer: this.state.wipeout,
+      slopePitch: Math.atan2(
+        this.track.sampleHeight(Math.min(COURSE.length, this.state.s + 2.5), this.state.d) -
+        this.track.sampleHeight(Math.max(0, this.state.s - 2.5), this.state.d),
+        5.0
+      ),
+      slopeRoll: Math.atan2(
+        this.track.sampleHeight(this.state.s, this.state.d + 1.5) -
+        this.track.sampleHeight(this.state.s, this.state.d - 1.5),
+        3.0
+      ) * 0.5,
+    });
+
+    this._updateCamera(dt);
+    this._updateParticles(dt);
+
+    // Keep sky dome & dynamic shadow frustum glued around camera / rider
+    this.skyDome.position.copy(this.camera.position);
+    const focus = this.mode === 'scout' ? this._getScoutTargetPos() : this.rider.root.position;
+    this.sun.position.set(focus.x - 42, focus.y + 38, focus.z - 56);
+    this.sun.target.position.copy(focus);
+    this.scenery.update(dt, this.elapsed, focus);
+
+    this.renderer.render(this.scene, this.camera);
+    requestAnimationFrame((t) => this._loop(t));
+  }
+}
+
+new SwissAlpsApp();
+  </script>
 </body>
 </html>
